@@ -1,0 +1,219 @@
+/**
+ * Навигация: 6 нижних вкладок + стек поверх.
+ *
+ * Шесть вкладок в таб-баре на телефоне — тесно, поэтому:
+ *  - подписи короткие, иконки крупные, зона нажатия не меньше 48pt;
+ *  - на планшете таб-бар становится выше (складской учёт ведут на столе);
+ *  - второстепенные экраны (реликвии, аудит, настройки) живут в стеке, чтобы
+ *    не отнимать место у шести главных.
+ *
+ * Вкладки, недоступные роли, скрываются, а не блокируются: меньше шума.
+ */
+
+import { Platform, Text, View } from 'react-native'
+import { NavigationContainer, type LinkingOptions } from '@react-navigation/native'
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
+import { createNativeStackNavigator } from '@react-navigation/native-stack'
+import { useWindowDimensions } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useTheme } from '../theme/ThemeProvider.tsx'
+import { useT } from '../i18n/I18nProvider.tsx'
+import { useStore } from '../store/useStore.ts'
+import { visibleTabs } from '../store/state.ts'
+
+import { CatalogScreen } from '../screens/CatalogScreen.tsx'
+import { AutoScreen } from '../screens/AutoScreen.tsx'
+import { CraftScreen } from '../screens/CraftScreen.tsx'
+import { ArmorScreen } from '../screens/ArmorScreen.tsx'
+import { FactionScreen } from '../screens/FactionScreen.tsx'
+import { AgentsScreen } from '../screens/AgentsScreen.tsx'
+import { ResourceCardScreen } from '../screens/ResourceCardScreen.tsx'
+import { EditResourceScreen } from '../screens/EditResourceScreen.tsx'
+import { PickResourceScreen } from '../screens/PickResourceScreen.tsx'
+import { RelicsScreen } from '../screens/RelicsScreen.tsx'
+import { AuditScreen } from '../screens/AuditScreen.tsx'
+import { SettingsScreen } from '../screens/SettingsScreen.tsx'
+import { DeficitScreen } from '../screens/DeficitScreen.tsx'
+import { ShadowScreen } from '../screens/ShadowScreen.tsx'
+import { ScannerScreen } from '../screens/ScannerScreen.tsx'
+import { OnboardingScreen } from '../screens/OnboardingScreen.tsx'
+
+/** Параметры стека. */
+export type RootStackParamList = {
+  Tabs: undefined
+  Onboarding: undefined
+  ResourceCard: { id: string }
+  EditResource: { id: string }
+  PickResource: { owner: string }
+  RelicCard: { id: string }
+  AgentStock: { agentId: string }
+  Relics: undefined
+  Audit: undefined
+  Settings: undefined
+  Deficit: undefined
+  Shadow: undefined
+  Scanner: undefined
+}
+
+export type TabParamList = {
+  Catalog: undefined
+  Auto: undefined
+  Craft: undefined
+  Armor: undefined
+  Faction: undefined
+  Agents: undefined
+}
+
+const Tab = createBottomTabNavigator<TabParamList>()
+const Stack = createNativeStackNavigator<RootStackParamList>()
+
+/** Иконки вкладок. Текстовые: не тянут ассетов и читаются на солнце. */
+const ICONS: Record<string, string> = {
+  Catalog: '▤',
+  Auto: '⚙',
+  Craft: '▦',
+  Armor: '⛊',
+  Faction: '⌂',
+  Agents: '☗',
+}
+
+function Tabs() {
+  const theme = useTheme()
+  const t = useT()
+  const role = useStore((s) => s.settings.role)
+  const { width } = useWindowDimensions()
+  // Нижний inset: на телефонах с жестовой навигацией системная полоса
+  // перекрывает подписи вкладок, если её не учесть в высоте таб-бара.
+  const insets = useSafeAreaInsets()
+  const isTablet = width >= 768
+  const allowed = visibleTabs(role)
+
+  return (
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        headerShown: false,
+        tabBarActiveTintColor: theme.colors.accent,
+        tabBarInactiveTintColor: theme.colors.textMute,
+        tabBarStyle: {
+          backgroundColor: theme.colors.panel,
+          borderTopColor: theme.colors.border,
+          // Шесть вкладок на узком экране: подписи в один короткий ряд,
+          // иконка компактная. Иначе «Крафт авто» и «Склады агентов»
+          // обрезаются до «Крафт а…» и «Склады…».
+          height: (isTablet ? 64 : 56) + insets.bottom,
+          paddingBottom: insets.bottom + (isTablet ? 8 : 6),
+          paddingTop: 8,
+        },
+        tabBarLabelStyle: {
+          fontSize: isTablet ? theme.font.sizes.s : 10,
+          fontWeight: '700',
+          // Не даём React Navigation добавить лишние отступы под подпись.
+          marginTop: 2,
+          marginBottom: 0,
+        },
+        // Подпись не переносится: одна строка, при нехватке — многоточие.
+        tabBarLabelPosition: 'below-icon',
+        tabBarAllowFontScaling: false,
+        tabBarIcon: ({ color }) => (
+          <Text style={{ fontSize: isTablet ? 22 : 18, color, lineHeight: isTablet ? 26 : 22 }}>
+            {ICONS[route.name] ?? '•'}
+          </Text>
+        ),
+        tabBarItemStyle: { minHeight: theme.touch.min },
+      })}
+    >
+      {allowed.includes('catalog') && (
+        <Tab.Screen name="Catalog" component={CatalogScreen} options={{ title: t('tab.catalog') }} />
+      )}
+      {allowed.includes('auto') && (
+        <Tab.Screen name="Auto" component={AutoScreen} options={{ title: t('tab.auto') }} />
+      )}
+      {allowed.includes('craft') && (
+        <Tab.Screen name="Craft" component={CraftScreen} options={{ title: t('tab.craft') }} />
+      )}
+      {allowed.includes('armor') && (
+        <Tab.Screen name="Armor" component={ArmorScreen} options={{ title: t('tab.armor') }} />
+      )}
+      {allowed.includes('faction') && (
+        <Tab.Screen name="Faction" component={FactionScreen} options={{ title: t('tab.faction') }} />
+      )}
+      {allowed.includes('agents') && (
+        <Tab.Screen name="Agents" component={AgentsScreen} options={{ title: t('tab.agents') }} />
+      )}
+    </Tab.Navigator>
+  )
+}
+
+/** Ссылки для QR и внешних вызовов (koop://). */
+const linking: LinkingOptions<RootStackParamList> = {
+  prefixes: ['koop://'],
+  config: {
+    screens: {
+      Tabs: '',
+      ResourceCard: 'resource/:id',
+      RelicCard: 'relic/:id',
+      AgentStock: 'agent/:agentId',
+      Relics: 'relics',
+      Audit: 'audit',
+      Settings: 'settings',
+      Deficit: 'deficit',
+      Scanner: 'scan',
+    },
+  },
+}
+
+export function RootNavigator() {
+  const theme = useTheme()
+
+  return (
+    <NavigationContainer
+      linking={linking}
+      theme={{
+        dark: theme.mode === 'dark',
+        colors: {
+          primary: theme.colors.accent,
+          background: theme.colors.bg,
+          card: theme.colors.panel,
+          text: theme.colors.text,
+          border: theme.colors.border,
+          notification: theme.colors.accent,
+        },
+        fonts: {
+          regular: { fontFamily: theme.font.body, fontWeight: '400' },
+          medium: { fontFamily: theme.font.body, fontWeight: '500' },
+          bold: { fontFamily: theme.font.body, fontWeight: '700' },
+          heavy: { fontFamily: theme.font.body, fontWeight: '900' },
+        },
+      }}
+    >
+      <Stack.Navigator
+        screenOptions={{
+          headerStyle: { backgroundColor: theme.colors.panel },
+          headerTintColor: theme.colors.text,
+          headerTitleStyle: { fontFamily: theme.font.body, fontWeight: '700' },
+          contentStyle: { backgroundColor: theme.colors.bg },
+          animation: Platform.OS === 'android' ? 'slide_from_right' : 'default',
+        }}
+      >
+        <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
+        <Stack.Screen name="Onboarding" component={OnboardingScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="ResourceCard" component={ResourceCardScreen} options={{ title: 'Ресурс' }} />
+        <Stack.Screen name="EditResource" component={EditResourceScreen} options={{ title: 'Правка' }} />
+        <Stack.Screen name="PickResource" component={PickResourceScreen} options={{ title: 'Добавить' }} />
+        <Stack.Screen name="RelicCard" component={ResourceCardScreen} options={{ title: 'Реликвия' }} />
+        <Stack.Screen name="AgentStock" component={AgentsScreen} options={{ title: 'Склад агента' }} />
+        <Stack.Screen name="Relics" component={RelicsScreen} options={{ title: 'Реестр реликвий' }} />
+        <Stack.Screen name="Audit" component={AuditScreen} options={{ title: 'История изменений' }} />
+        <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Настройки' }} />
+        <Stack.Screen name="Deficit" component={DeficitScreen} options={{ title: 'Дефицит' }} />
+        <Stack.Screen name="Shadow" component={ShadowScreen} options={{ title: 'Теневой журнал' }} />
+        <Stack.Screen name="Scanner" component={ScannerScreen} options={{ title: 'Сканер QR' }} />
+      </Stack.Navigator>
+    </NavigationContainer>
+  )
+}
+
+/** Отступ для шапок экранов. */
+export function HeaderSpacer() {
+  return <View style={{ width: 8 }} />
+}

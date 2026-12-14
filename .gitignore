@@ -1,0 +1,63 @@
+# --- Node / Expo ---
+node_modules/
+.expo/
+.expo-shared/
+dist/
+.npm-cache/
+web-build/
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+package-lock.json.bak
+
+# --- Готовые сборки и чужие APK в дереве проекта ---
+*.apk
+*.aab
+*.ap_
+app/debug/
+app/release/
+
+# --- Секреты: НИКОГДА не коммитим ---
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+!mobile/credentials/*.keystore.example
+*.p8
+*.p12
+*.key
+*.mobileprovision
+credentials.json
+
+# --- Нативные сборки Expo (генерируются expo prebuild) ---
+# Папки воспроизводятся командой `npx expo prebuild`, в git им не место.
+/mobile/android/
+/mobile/ios/
+/mobile/.expo/
+
+# --- Android Studio / Gradle (корневой Kotlin-скаффолд) ---
+.gradle/
+/local.properties
+*.iml
+.idea/
+/build
+/app/build/
+/captures
+.externalNativeBuild
+.cxx
+
+# --- Тестовые артефакты и скриншоты ---
+coverage/
+*.log
+screen-*.png
+tab-*.png
+final*.png
+new-catalog.png
+settings.png
+edit-mode.png
+install-qr.png
+
+# --- ОС ---
+.DS_Store
+Thumbs.db

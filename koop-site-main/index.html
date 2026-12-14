@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Кооператив — прайс ресурсов и склады</title>
+<meta name="description" content="Прайс-лист на хлам и ресурсы в гайках: каталог по редкости, склады фракции и участников, список ресурсов для сборки авто, броня тир-5.">
+<link rel="preconnect" href="https://cdnjs.cloudflare.com">
+<link rel="stylesheet" href="css/styles.css">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">
+    <div class="brand-mark">К</div>
+    <div class="brand-text">
+      <h1 class="brand-title">Кооператив <em>— прайс ресурсов</em></h1>
+      <div class="brand-sub">Гайки · каталог · склады · крафт</div>
+    </div>
+  </div>
+
+  <div class="header-spacer"></div>
+
+  <div class="header-actions">
+    <button id="importBtn" class="btn" title="Загрузить резервную копию">📥 Импорт JSON</button>
+    <button id="exportJsonBtn" class="btn" title="Скачать резервную копию">📤 Экспорт JSON</button>
+    <button id="resetPricesBtn" class="btn btn-danger" hidden title="Вернуть цены прайса">↻ Сброс к прайсу</button>
+    <button id="editToggle" class="btn">🔒 Режим редактирования</button>
+  </div>
+</header>
+
+<div id="statusBanner" class="status-banner"></div>
+
+<main class="app-main">
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-view="catalog">Каталог <span class="tab-count" id="countCatalog">0</span></button>
+    <button class="tab" data-view="auto">Крафт авто <span class="tab-count" id="countAuto">0</span></button>
+    <button class="tab" data-view="craft">Рецепты <span class="tab-count" id="countCraft">0</span></button>
+    <button class="tab" data-view="armor">Броня тир-5 <span class="tab-count" id="countArmor">0</span></button>
+    <button class="tab" data-view="faction">Склад фракции <span class="tab-count" id="countFaction">0</span></button>
+    <button class="tab" data-view="players">Склады участников <span class="tab-count" id="countPlayers">0</span></button>
+  </nav>
+
+  <!-- ====================== КАТАЛОГ ====================== -->
+  <section class="view active" id="view-catalog">
+    <div class="toolbar">
+      <input id="search" class="field grow" type="search" placeholder="Поиск по названию, ID или типу…" autocomplete="off">
+      <select id="categoryFilter" class="field">
+        <option value="">Все типы</option>
+      </select>
+      <select id="sortBy" class="field">
+        <option value="list">Порядок прайса</option>
+        <option value="name">По названию</option>
+        <option value="priceAsc">Цена ↑</option>
+        <option value="priceDesc">Цена ↓</option>
+      </select>
+      <button id="addResourceBtn" class="btn btn-good" hidden>+ Добавить ресурс</button>
+      <span class="toolbar-note" id="catalogNote"></span>
+    </div>
+
+    <div class="toolbar" id="tierChips"></div>
+
+    <div class="export-bar">
+      <span class="label">Экспорт каталога</span>
+      <button class="btn btn-danger" data-export="catalog-pdf">📄 PDF</button>
+      <button class="btn btn-info"   data-export="catalog-png">🖼 PNG</button>
+      <button class="btn btn-good"   data-export="catalog-xlsx">📊 Excel</button>
+    </div>
+
+    <div id="catalogBody"></div>
+  </section>
+
+  <!-- ====================== КРАФТ АВТО ====================== -->
+  <section class="view" id="view-auto">
+    <div class="export-bar">
+      <span class="label">Экспорт списка</span>
+      <button class="btn btn-danger" data-export="auto-pdf">📄 PDF</button>
+      <button class="btn btn-info"   data-export="auto-png">🖼 PNG</button>
+      <button class="btn btn-good"   data-export="auto-xlsx">📊 Excel</button>
+      <span class="toolbar-note">Отмечается только то, что уже есть на складе фракции</span>
+    </div>
+    <div id="autoBody"></div>
+  </section>
+
+  <!-- ====================== РЕЦЕПТЫ КРАФТА ====================== -->
+  <section class="view" id="view-craft">
+    <div class="export-bar">
+      <span class="label">Известные крафты</span>
+      <span class="toolbar-note">Предметы в сетке — из прайса; «Пусто» — ячейка не используется</span>
+    </div>
+    <div id="craftBody"></div>
+  </section>
+
+  <!-- ====================== БРОНЯ ТИР-5 ====================== -->
+  <section class="view" id="view-armor">
+    <div class="export-bar">
+      <span class="label">Экспорт рецептов</span>
+      <button class="btn btn-danger" data-export="armor-pdf">📄 PDF</button>
+      <button class="btn btn-info"   data-export="armor-png">🖼 PNG</button>
+      <button class="btn btn-good"   data-export="armor-xlsx">📊 Excel</button>
+    </div>
+    <div id="armorBody"></div>
+  </section>
+
+  <!-- ====================== СКЛАД ФРАКЦИИ ====================== -->
+  <section class="view" id="view-faction">
+    <div class="toolbar">
+      <input id="searchFaction" class="field grow" type="search" placeholder="Поиск по складу фракции…" autocomplete="off">
+    </div>
+    <div class="export-bar">
+      <span class="label">Экспорт складов</span>
+      <button class="btn btn-danger" data-export="stocks-pdf">📄 PDF</button>
+      <button class="btn btn-info"   data-export="stocks-png">🖼 PNG</button>
+      <button class="btn btn-good"   data-export="stocks-xlsx">📊 Excel</button>
+    </div>
+    <div id="factionBody"></div>
+  </section>
+
+  <!-- ====================== СКЛАДЫ УЧАСТНИКОВ ====================== -->
+  <section class="view" id="view-players">
+    <div class="toolbar">
+      <input id="searchPlayers" class="field grow" type="search" placeholder="Поиск по игроку или ресурсу…" autocomplete="off">
+      <button id="addPlayerBtn" class="btn btn-good" hidden>+ Добавить игрока</button>
+    </div>
+    <div class="export-bar">
+      <span class="label">Экспорт складов</span>
+      <button class="btn btn-danger" data-export="stocks-pdf">📄 PDF</button>
+      <button class="btn btn-info"   data-export="stocks-png">🖼 PNG</button>
+      <button class="btn btn-good"   data-export="stocks-xlsx">📊 Excel</button>
+    </div>
+    <div id="playersBody"></div>
+  </section>
+
+</main>
+
+<footer class="app-footer">
+  Кооператив · валюта: гайка · данные хранятся в браузере (localStorage) ·
+  экспорт с печатью фракции
+</footer>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

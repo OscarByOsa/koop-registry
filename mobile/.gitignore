@@ -1,0 +1,31 @@
+# --- Node / Expo ---
+node_modules/
+.expo/
+.expo-shared/
+dist/
+web-build/
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+
+# --- Секреты: НИКОГДА не коммитим ---
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.mobileprovision
+credentials.json
+
+# --- Нативные сборки (генерируются expo prebuild) ---
+/mobile/android/
+/mobile/ios/
+
+# --- Тестовые и служебные артефакты ---
+coverage/
+*.log
+.DS_Store
+Thumbs.db

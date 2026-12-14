@@ -1,0 +1,93 @@
+name: CI
+
+# Проверки, которые обязаны пройти до мержа: типы, линт, тесты, миграция данных
+# и предпросборка EAS. Тесты логики идут без установки Expo-зависимостей —
+# Node 24 срезает типы сам, поэтому самый важный шаг работает даже при сбое npm.
+
+on:
+  push:
+    branches: [main, master]
+    paths: ['mobile/**', '.github/workflows/ci.yml']
+  pull_request:
+    paths: ['mobile/**', '.github/workflows/ci.yml']
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: mobile
+
+jobs:
+  logic:
+    name: Логика (тесты без Expo)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      # Чистая логика проверяется БЕЗ npm install: быстрее и не зависит от сети.
+      - name: Тесты
+        run: node scripts/run-tests.mjs
+
+      - name: Все чистые модули загружаются
+        run: node scripts/verify-modules.mjs
+
+      - name: Импорты ссылаются на существующие экспорты
+        run: node scripts/check-imports.mjs
+
+      - name: Генератор прайса актуален
+        run: |
+          node scripts/generate-seed.mjs
+          git diff --exit-code src/db/seed.ts || {
+            echo "::error::seed.ts устарел — запустите npm run seed и закоммитьте результат"
+            exit 1
+          }
+
+  quality:
+    name: Типы и линт
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Установка зависимостей
+        run: npm ci
+
+      - name: Typecheck (strict)
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Форматирование
+        run: npm run format:check
+
+  eas:
+    name: EAS Build preview
+    runs-on: ubuntu-latest
+    needs: [logic]
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Установка зависимостей
+        run: npm ci
+
+      - name: EAS Build (iOS + Android, профиль preview)
+        run: eas build --profile preview --platform all --non-interactive --no-wait

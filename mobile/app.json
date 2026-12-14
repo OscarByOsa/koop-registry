@@ -1,0 +1,67 @@
+{
+  "expo": {
+    "name": "Реестр Кооперата",
+    "slug": "koop-registry",
+    "version": "1.0.0",
+    "orientation": "default",
+    "scheme": "koop",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#10171b"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ru.kooperat.registry",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Сканирование QR-меток ящиков, реликвий и складов Кооперата.",
+        "NSFaceIDUsageDescription": "Вход в реестр по отпечатку или лицу."
+      }
+    },
+    "android": {
+      "package": "ru.kooperat.registry",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#10171b"
+      },
+      "permissions": ["CAMERA", "USE_BIOMETRIC", "VIBRATE", "POST_NOTIFICATIONS"],
+      "edgeToEdgeEnabled": true
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-local-authentication",
+      "expo-sqlite",
+      [
+        "expo-notifications",
+        {
+          "color": "#ffc465"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Сканирование QR-меток Кооперата."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "compileSdkVersion": 36,
+            "targetSdkVersion": 36,
+            "minSdkVersion": 24
+          }
+        }
+      ]
+    ],
+    "extra": {
+      "supabaseUrl": "",
+      "supabaseAnonKey": ""
+    }
+  }
+}
