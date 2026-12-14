@@ -8,10 +8,17 @@ test('dark is the default theme and light is available for the sun', () => {
   assert.notEqual(darkTheme.colors.bg, lightTheme.colors.bg)
 })
 
-test('the palette keeps the brand: dark background, gayka accent', () => {
-  // Graphite background from the web version.
-  assert.equal(darkTheme.colors.bg, '#10171b')
-  assert.equal(darkTheme.colors.accent, '#ffc465')
+test('the palette follows the new design: black canvas, blue accent', () => {
+  // Макет «Реестр Фракции Кооператы»: чёрный холст с синими пятнами
+  // (рисуются в ScreenBg), полупрозрачные панели и синий акцент.
+  assert.equal(darkTheme.colors.bg, '#000000')
+  assert.equal(darkTheme.colors.accent, '#59a7ff')
+  // Панели прозрачные: сквозь них виден фон.
+  assert.match(darkTheme.colors.panel, /^rgba\(/)
+  // Цвета редкости — из макета каталога.
+  assert.equal(darkTheme.rarity.relic, '#ca6dff')
+  assert.equal(darkTheme.rarity.common, '#8fff6d')
+  assert.equal(darkTheme.rarity.rare, '#de8e1e')
 })
 
 test('touch targets meet the gloves requirement', () => {

@@ -60,7 +60,7 @@ export function ResourceCardScreen() {
 
   if (!resource) {
     return (
-      <View style={{ flex: 1, backgroundColor: theme.colors.bg, padding: theme.spacing(4) }}>
+      <View style={{ flex: 1, backgroundColor: 'transparent', padding: theme.spacing(4) }}>
         <Txt dim>Ресурс не найден в реестре</Txt>
       </View>
     )
@@ -74,7 +74,7 @@ export function ResourceCardScreen() {
 
   if (!canSee) {
     return (
-      <View style={{ flex: 1, backgroundColor: theme.colors.bg, padding: theme.spacing(4) }}>
+      <View style={{ flex: 1, backgroundColor: 'transparent', padding: theme.spacing(4) }}>
         <Txt dim>Реликвии учитывает только Хранитель реликвий</Txt>
       </View>
     )
@@ -121,7 +121,7 @@ export function ResourceCardScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader
         title={resource.name}
         subtitle={`${CATS[resource.cat as keyof typeof CATS] ?? '—'} · ${tier?.name ?? resource.tier}`}

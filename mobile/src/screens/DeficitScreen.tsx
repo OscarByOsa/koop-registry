@@ -36,7 +36,7 @@ export function DeficitScreen() {
   const totalCost = rows.reduce((s, r) => s + r.missing * r.price, 0)
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader title={t('screen.deficit')} subtitle="Агрегация нехватки по фракции и агентам" />
 
       {banner ? <Banner text={banner.text} tone={banner.tone} onClose={() => setBanner(null)} /> : null}

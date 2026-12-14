@@ -24,6 +24,7 @@ import { startSync, loadSession, onSignOut } from './src/services/syncEngine.ts'
 import { openDatabase, loadOutbox, clearOutbox, bumpAttempts, saveRegistry } from './src/db/client.ts'
 import { applyChanges } from './src/services/merge.ts'
 import { AuthScreen } from './src/screens/AuthScreen.tsx'
+import { ScreenBg } from './src/components/ScreenBg.tsx'
 
 /** Экран загрузки: реестр читается с диска. */
 function Splash() {
@@ -273,7 +274,11 @@ function Shell() {
         barStyle={theme.mode === 'dark' ? 'light-content' : 'dark-content'}
         backgroundColor={theme.colors.bg}
       />
-      <RootNavigator />
+      {/* Градиентный фон из макета — один слой под всем приложением.
+          Экраны прозрачные, поэтому он виден сквозь них. */}
+      <ScreenBg>
+        <RootNavigator />
+      </ScreenBg>
     </>
   )
 }

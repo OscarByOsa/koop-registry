@@ -22,11 +22,13 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { Swipeable } from 'react-native-gesture-handler'
+import { LinearGradient } from 'expo-linear-gradient'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '../theme/ThemeProvider.tsx'
 import { useT } from '../i18n/I18nProvider.tsx'
 import { Icon, type IconName } from './Icon.tsx'
-import type { Theme } from '../theme/index.ts'
+import { Glass, GLASS_DARK } from './Glass.tsx'
+import { PILL_RADIUS, type Theme } from '../theme/index.ts'
 import type { Risk } from '../model.ts'
 
 /* ==========================================================================
@@ -104,18 +106,40 @@ export function Btn({
 }: BtnProps) {
   const theme = useTheme()
   const s = size === 's' ? theme.touch.min - 4 : size === 'l' ? theme.touch.comfy + 4 : theme.touch.comfy
-  const bg =
-    tone === 'accent'
-      ? theme.colors.accent
-      : tone === 'good'
-        ? theme.colors.good
-        : tone === 'danger'
-          ? theme.colors.danger
-          : tone === 'ghost'
-            ? 'transparent'
-            : theme.colors.panelAlt
+  const accent = theme.colors.accent
   const fg =
     tone === 'accent' ? theme.colors.onAccent : tone === 'ghost' ? theme.colors.textDim : theme.colors.text
+
+  // В макете кнопки — синий градиент (#59A7FF → #0078FF). Остальные тона —
+  // тёмное стекло с размытием.
+  const isGradient = tone === 'accent' || tone === 'good' || tone === 'danger'
+  const gradientColors: readonly [string, string] =
+    tone === 'good'
+      ? ['#8fff6d', '#3fa95a']
+      : tone === 'danger'
+        ? ['#ff8a7a', '#d94a3a']
+        : ['#59a7ff', '#0078ff']
+
+  const innerStyle = {
+    minHeight: s,
+    paddingHorizontal: theme.spacing(4),
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: theme.spacing(2),
+  }
+
+  const content = (
+    <>
+      {busy ? <ActivityIndicator color={fg} size="small" /> : null}
+      {iconName && !busy ? (
+        <Icon name={iconName} size={size === 's' ? 16 : 18} color={fg} />
+      ) : icon && !busy ? (
+        <Text style={{ fontSize: theme.font.sizes.l, color: fg }}>{icon}</Text>
+      ) : null}
+      <Text style={{ color: fg, fontSize: theme.font.sizes.m, fontWeight: '600' }}>{title}</Text>
+    </>
+  )
 
   return (
     <Pressable
@@ -128,29 +152,35 @@ export function Btn({
       onPress={onPress}
       style={({ pressed }) => [
         {
-          minHeight: s,
-          minWidth: s,
-          paddingHorizontal: theme.spacing(4),
-          borderRadius: theme.radius.m,
-          backgroundColor: bg,
-          borderWidth: tone === 'ghost' ? 1 : 0,
-          borderColor: theme.colors.border,
           opacity: disabled ? 0.4 : pressed ? 0.75 : 1,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: theme.spacing(2),
           alignSelf: full ? 'stretch' : 'flex-start',
         },
       ]}
     >
-      {busy ? <ActivityIndicator color={fg} size="small" /> : null}
-      {iconName && !busy ? (
-        <Icon name={iconName} size={size === 's' ? 16 : 18} color={fg} />
-      ) : icon && !busy ? (
-        <Text style={{ fontSize: theme.font.sizes.l, color: fg }}>{icon}</Text>
-      ) : null}
-      <Text style={{ color: fg, fontSize: theme.font.sizes.m, fontWeight: '600' }}>{title}</Text>
+      {isGradient ? (
+        <LinearGradient
+          colors={gradientColors}
+          start={{ x: 0, y: 1 }}
+          end={{ x: 1, y: 0 }}
+          style={{
+            ...innerStyle,
+            borderRadius: theme.radius.s,
+            borderWidth: 1,
+            borderColor: tone === 'accent' ? accent : 'transparent',
+          }}
+        >
+          {content}
+        </LinearGradient>
+      ) : (
+        <Glass
+          radius={theme.radius.s}
+          tint={tone === 'ghost' ? 'transparent' : GLASS_DARK}
+          stroke={tone === 'ghost' ? theme.colors.border : undefined}
+          style={innerStyle}
+        >
+          {content}
+        </Glass>
+      )}
     </Pressable>
   )
 }
@@ -179,30 +209,33 @@ export function Chip({
       accessibilityRole="button"
       accessibilityState={{ selected: !!active }}
       onPress={onPress}
-      style={{
-        minHeight: theme.touch.min - 8,
-        paddingHorizontal: theme.spacing(3),
-        paddingVertical: theme.spacing(1),
-        borderRadius: theme.radius.l,
-        borderWidth: 1,
-        borderColor: active ? c : theme.colors.border,
-        backgroundColor: active ? `${c}22` : 'transparent',
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: theme.spacing(1),
-      }}
+      style={{ opacity: 1 }}
     >
-      {color ? (
-        <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color }} />
-      ) : null}
-      <Txt size="s" color={active ? c : theme.colors.textDim} bold={active}>
-        {label}
-      </Txt>
-      {count !== undefined ? (
-        <Txt size="xs" mute>
-          {count}
+      {/* Капсула из макета: тёмное стекло с размытием; активная подкрашена
+          цветом фильтра. */}
+      <Glass
+        radius={PILL_RADIUS}
+        tint={active ? `${c}33` : GLASS_DARK}
+        stroke={active ? c : theme.colors.border}
+        style={{
+          minHeight: theme.touch.min - 8,
+          paddingHorizontal: theme.spacing(4),
+          paddingVertical: theme.spacing(1),
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.spacing(2),
+        }}
+      >
+        {color ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} /> : null}
+        <Txt size="s" color={active ? c : theme.colors.textDim} bold={active}>
+          {label}
         </Txt>
-      ) : null}
+        {count !== undefined ? (
+          <Txt size="xs" mute>
+            {count}
+          </Txt>
+        ) : null}
+      </Glass>
     </Pressable>
   )
 }
@@ -549,7 +582,9 @@ export function ScreenHeader({
       }}
     >
       <View style={{ flex: 1 }}>
-        <Txt size="xl" bold>
+        {/* В макете заголовок — 32px, но длинные названия («Склад фракции»)
+            на узком экране не влезают: для них кегль меньше. */}
+        <Txt size={title.length > 12 ? 'xl' : 'xxl'} bold numberOfLines={1}>
           {title}
         </Txt>
         {subtitle ? (
@@ -590,21 +625,20 @@ export function SearchBox({
   }
 
   return (
-    <View
+    <Glass
+      radius={PILL_RADIUS}
+      tint={GLASS_DARK}
+      stroke={theme.colors.border}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: theme.colors.panel,
-        borderRadius: theme.radius.m,
-        borderWidth: 1,
-        borderColor: theme.colors.border,
-        paddingHorizontal: theme.spacing(3),
+        paddingHorizontal: theme.spacing(4),
         marginHorizontal: theme.spacing(4),
         marginBottom: theme.spacing(2),
         minHeight: theme.touch.comfy,
       }}
     >
-      <Text style={{ fontSize: theme.font.sizes.l, color: theme.colors.textMute, marginRight: 8 }}>⌕</Text>
+      <Icon name="search" size={18} color={theme.colors.textMute} />
       <TextInput
         value={local}
         onChangeText={change}
@@ -623,10 +657,10 @@ export function SearchBox({
       />
       {local ? (
         <Pressable onPress={() => change('')} accessibilityLabel="Очистить поиск" hitSlop={12}>
-          <Text style={{ fontSize: theme.font.sizes.l, color: theme.colors.textMute }}>✕</Text>
+          <Icon name="close" size={18} color={theme.colors.textMute} />
         </Pressable>
       ) : null}
-    </View>
+    </Glass>
   )
 }
 
@@ -637,20 +671,10 @@ export function SearchBox({
 export function Panel({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   const theme = useTheme()
   return (
-    <View
-      style={[
-        {
-          backgroundColor: theme.colors.panel,
-          // Крупный радиус и отсутствие рамки: карточка читается как
-          // отдельная поверхность, а не как ячейка таблицы.
-          borderRadius: theme.radius.l,
-          padding: theme.spacing(4),
-        },
-        style,
-      ]}
-    >
+    // Стекло из макета: полупрозрачная заливка + размытие фона.
+    <Glass radius={theme.radius.l} style={[{ padding: theme.spacing(4) }, style]}>
       {children}
-    </View>
+    </Glass>
   )
 }
 

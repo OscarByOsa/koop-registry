@@ -10,14 +10,16 @@
  */
 
 import { useCallback, useMemo, useState } from 'react'
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native'
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { LinearGradient } from 'expo-linear-gradient'
+import { Glass } from '../components/Glass.tsx'
 import { FlashList } from '@shopify/flash-list'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useStore } from '../store/useStore.ts'
 import { useTheme } from '../theme/ThemeProvider.tsx'
 import { useT } from '../i18n/I18nProvider.tsx'
-import { Banner, Btn, Chip, Empty, RiskBadge, ScreenHeader, SearchBox, Txt } from '../components/ui.tsx'
+import { Banner, Btn, Chip, Empty, ScreenHeader, SearchBox, Txt } from '../components/ui.tsx'
 import { ItemIcon } from '../components/ItemIcon.tsx'
 import { EditToggle } from '../components/EditToggle.tsx'
 import { filterResources, emptyFilter, type CatalogFilter, type SortMode } from '../core/search.ts'
@@ -26,7 +28,7 @@ import { tierColor } from '../theme/index.ts'
 import { CATS, TIERS } from '../db/seed.ts'
 import { catalogDoc } from '../services/export.ts'
 import { useExport } from '../hooks/useExport.ts'
-import { ORIGIN_LORE, EMPTY } from '../lore/index.ts'
+import { EMPTY } from '../lore/index.ts'
 import type { Resource } from '../model.ts'
 import type { RootStackParamList } from '../navigation/RootNavigator.tsx'
 
@@ -35,8 +37,8 @@ type Nav = NativeStackNavigationProp<RootStackParamList>
 const SORTS: { key: SortMode; label: string }[] = [
   { key: 'list', label: 'Прайс' },
   { key: 'name', label: 'Название' },
-  { key: 'priceAsc', label: 'Цена ↑' },
-  { key: 'priceDesc', label: 'Цена ↓' },
+  { key: 'priceAsc', label: 'Цена выше' },
+  { key: 'priceDesc', label: 'Цена ниже' },
   { key: 'risk', label: 'Риск' },
 ]
 
@@ -69,63 +71,64 @@ export function CatalogScreen() {
         accessibilityRole="button"
         accessibilityLabel={`${item.name}, ${priceText(item)} гайка`}
         onPress={() => nav.navigate('ResourceCard', { id: item.id })}
-        style={({ pressed }) => ({
+        style={{
           marginHorizontal: theme.spacing(4),
           marginBottom: theme.spacing(2),
-          padding: theme.spacing(3),
-          minHeight: theme.touch.comfy + 8,
-          backgroundColor: pressed ? theme.colors.panelAlt : theme.colors.panel,
-          borderRadius: theme.radius.m,
-          borderWidth: 1,
-          borderColor: theme.colors.borderSoft,
-          // Полоса редкости слева: цвет виден даже боковым зрением.
-          borderLeftWidth: 4,
-          borderLeftColor: tierColor(item.tier),
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: theme.spacing(3),
-        })}
+          borderRadius: theme.radius.s,
+          overflow: 'hidden',
+          opacity: 1,
+        }}
       >
-        <ItemIcon id={item.id} name={item.name} size={46} />
+        {/* Строка — стекло: размытие фона + градиент от тёмного к цвету
+            редкости, ровно как в макете (rgba(0,0,0,0.48) → цвет 0.48). */}
+        <Glass
+          radius={theme.radius.s}
+          tint="transparent"
+          style={{
+            padding: theme.spacing(3),
+            minHeight: theme.touch.comfy + 8,
+          }}
+        >
+          <LinearGradient
+            colors={['rgba(0,0,0,0.48)', `${tierColor(item.tier)}7a`]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={{ ...StyleSheet.absoluteFillObject }}
+            pointerEvents="none"
+          />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing(3) }}>
+            <ItemIcon id={item.id} name={item.name} size={46} />
 
-        <View style={{ flex: 1, gap: 3 }}>
-          <Txt size="m" bold numberOfLines={2}>
-            {item.name}
-          </Txt>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing(2), flexWrap: 'wrap' }}>
-            <Txt size="xs" mute>
-              {catLabel(item.cat)}
-            </Txt>
-            <Txt size="xs" mute>
-              ·
-            </Txt>
-            <Txt size="xs" mute>
-              {ORIGIN_LORE[item.origin]}
-            </Txt>
-            {item.out ? (
-              <Txt size="xs" color={theme.colors.warn}>
-                вне прайса
+            <View style={{ flex: 1, gap: 3 }}>
+              {/* В макете имя предмета — одна строка среднего кегля; «l» на
+                  длинных названиях («Деформированная пуля») обрезался. */}
+              <Txt size="m" bold numberOfLines={1}>
+                {item.name}
               </Txt>
-            ) : null}
-          </View>
-          {item.risk !== 'normal' ? <RiskBadge risk={item.risk} /> : null}
-        </View>
+              {/* Подпись редкости окрашена в её цвет — как в макете. */}
+              <Txt size="xs" color={tierColor(item.tier)} numberOfLines={1}>
+                {TIERS.find((t) => t.id === item.tier)?.name ?? catLabel(item.cat)}
+                {item.out ? ' · вне прайса' : ''}
+              </Txt>
+            </View>
 
-        <View style={{ alignItems: 'flex-end', gap: 2 }}>
-          <Txt size="l" bold mono color={theme.colors.accent}>
-            {priceText(item)}
-          </Txt>
-          <Txt size="xs" mute>
-            {item.unit}
-          </Txt>
-        </View>
+            <View style={{ alignItems: 'flex-end', gap: 2 }}>
+              <Txt size="l" bold mono color={theme.colors.text}>
+                {priceText(item)}
+              </Txt>
+              <Txt size="xs" mute>
+                {item.unit}
+              </Txt>
+            </View>
+          </View>
+        </Glass>
       </Pressable>
     ),
     [nav, theme, catLabel]
   )
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader
         title="Каталог"
         subtitle={`${list.length} из ${resources.length} · реликвии отдельным учётом`}

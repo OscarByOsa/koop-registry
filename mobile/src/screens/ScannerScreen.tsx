@@ -70,7 +70,7 @@ export function ScannerScreen() {
   // Разрешение ещё не запрошено — показываем кнопку, а не пустой экран.
   if (!permission) {
     return (
-      <View style={{ flex: 1, backgroundColor: theme.colors.bg, padding: theme.spacing(4) }}>
+      <View style={{ flex: 1, backgroundColor: 'transparent', padding: theme.spacing(4) }}>
         <ScreenHeader title="Сканер QR" subtitle="Ящик, реликвия или склад Кооперата" />
         <Txt size="s" mute>
           Проверяем доступ к камере…
@@ -81,7 +81,7 @@ export function ScannerScreen() {
 
   if (!permission.granted) {
     return (
-      <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+      <View style={{ flex: 1, backgroundColor: 'transparent' }}>
         <ScreenHeader title="Сканер QR" subtitle="Ящик, реликвия или склад Кооперата" />
         <Panel style={{ margin: theme.spacing(4) }}>
           <Txt size="s" dim style={{ marginBottom: theme.spacing(3) }}>
@@ -95,7 +95,7 @@ export function ScannerScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader title="Сканер QR" subtitle="Ящик, реликвия или склад Кооперата" />
 
       <View style={{ flex: 1, margin: theme.spacing(4), borderRadius: theme.radius.m, overflow: 'hidden' }}>

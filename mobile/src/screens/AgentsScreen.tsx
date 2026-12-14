@@ -94,7 +94,7 @@ export function AgentsScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader
         title={focusAgentId ? 'Склад агента' : "Склады агентов"}
         subtitle={`${agents.length} агентов · свой склад у каждого`}

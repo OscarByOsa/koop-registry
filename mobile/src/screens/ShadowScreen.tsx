@@ -32,14 +32,14 @@ export function ShadowScreen() {
 
   if (!allowed) {
     return (
-      <View style={{ flex: 1, backgroundColor: theme.colors.bg, padding: theme.spacing(4) }}>
+      <View style={{ flex: 1, backgroundColor: 'transparent', padding: theme.spacing(4) }}>
         <Txt dim>Теневой журнал доступен Хранителю реликвий и Главе Кооперата</Txt>
       </View>
     )
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader title={t('screen.shadow')} subtitle="Серые сделки и движение реликвий" />
 
       {banner ? <Banner text={banner.text} tone={banner.tone} onClose={() => setBanner(null)} /> : null}

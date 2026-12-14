@@ -56,7 +56,7 @@ export function PickResourceScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader
         title="Добавить на склад"
         subtitle={owner === 'faction' ? 'Склад фракции' : 'Склад агента'}

@@ -43,14 +43,14 @@ export function RelicsScreen() {
 
   if (!allowed) {
     return (
-      <View style={{ flex: 1, backgroundColor: theme.colors.bg, padding: theme.spacing(4) }}>
+      <View style={{ flex: 1, backgroundColor: 'transparent', padding: theme.spacing(4) }}>
         <Txt dim>Раздел доступен Хранителю реликвий и Главе Кооперата</Txt>
       </View>
     )
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader title={t('screen.relics')} subtitle="Происхождение «Эдем», поставщик, отметка проверки" />
 
       {banner ? <Banner text={banner.text} tone={banner.tone} onClose={() => setBanner(null)} /> : null}

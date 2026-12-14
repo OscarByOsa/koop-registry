@@ -228,14 +228,14 @@ export function SyncScreen() {
 
   if (!ready) {
     return (
-      <View style={{ flex: 1, backgroundColor: theme.colors.bg, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ flex: 1, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={theme.colors.accent} />
       </View>
     )
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader title="Синхронизация" subtitle="Связь с Эдемом" />
 
       {banner ? <Banner text={banner.text} tone={banner.tone} onClose={() => setBanner(null)} /> : null}

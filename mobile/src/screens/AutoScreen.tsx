@@ -45,7 +45,7 @@ export function AutoScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader title="Крафт авто" subtitle="Отмечается только то, что уже есть на складе фракции" />
 
       {banner ? <Banner text={banner.text} tone={banner.tone} onClose={() => setBanner(null)} /> : null}

@@ -38,7 +38,6 @@ export function ItemIcon({ id, name, size = 44, radius = 0.22 }: ItemIconProps) 
           width: size,
           height: size,
           borderRadius: r,
-          backgroundColor: theme.colors.panelAlt,
           borderWidth: 1,
           borderColor: theme.colors.borderSoft,
           alignItems: 'center',
@@ -59,7 +58,6 @@ export function ItemIcon({ id, name, size = 44, radius = 0.22 }: ItemIconProps) 
         width: size,
         height: size,
         borderRadius: r,
-        backgroundColor: theme.colors.panelAlt,
       }}
       resizeMode="contain"
       // Иконки декоративны: название уже озвучено рядом текстом.

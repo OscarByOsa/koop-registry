@@ -27,7 +27,7 @@ export function ArmorScreen() {
   const doc = useMemo(() => armorDoc(registry), [registry])
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader title="Броня тир-5" subtitle="В цену сета включена 15% надбавка за сборку фракции" />
 
       {banner ? <Banner text={banner.text} tone={banner.tone} onClose={() => setBanner(null)} /> : null}

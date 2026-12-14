@@ -13,6 +13,7 @@
 import { Platform, View } from 'react-native'
 import { NavigationContainer, type LinkingOptions } from '@react-navigation/native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
+import { BlurView } from 'expo-blur'
 import { Icon, type IconName } from '../components/Icon.tsx'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { useWindowDimensions } from 'react-native'
@@ -98,8 +99,9 @@ function Tabs() {
         tabBarActiveTintColor: theme.colors.accent,
         tabBarInactiveTintColor: theme.colors.textMute,
         tabBarStyle: {
+          // Стекло из макета: полупрозрачная панель, фон просвечивает.
           backgroundColor: theme.colors.panel,
-          borderTopColor: theme.colors.border,
+          borderTopColor: theme.colors.borderSoft,
           // Шесть вкладок на узком экране: подписи в один короткий ряд,
           // иконка компактная. Иначе «Крафт авто» и «Склады агентов»
           // обрезаются до «Крафт а…» и «Склады…».
@@ -107,6 +109,15 @@ function Tabs() {
           paddingBottom: insets.bottom + (isTablet ? 8 : 6),
           paddingTop: 8,
         },
+        // Размытие фона под панелью: без него она просто полупрозрачная.
+        tabBarBackground: () => (
+          <BlurView
+            experimentalBlurMethod="dimezisBlurView"
+            intensity={40}
+            tint={theme.mode === 'dark' ? 'dark' : 'light'}
+            style={{ flex: 1 }}
+          />
+        ),
         tabBarLabelStyle: {
           fontSize: isTablet ? theme.font.sizes.s : 10,
           fontWeight: '700',
@@ -141,11 +152,12 @@ function Tabs() {
       {allowed.includes('armor') && (
         <Tab.Screen name="Armor" component={ArmorScreen} options={{ title: t('tab.armor') }} />
       )}
-      {allowed.includes('faction') && (
-        <Tab.Screen name="Faction" component={FactionScreen} options={{ title: t('tab.faction') }} />
-      )}
+      {/* Порядок вкладок — как в макете: Агенты перед Фракцией. */}
       {allowed.includes('agents') && (
         <Tab.Screen name="Agents" component={AgentsScreen} options={{ title: t('tab.agents') }} />
+      )}
+      {allowed.includes('faction') && (
+        <Tab.Screen name="Faction" component={FactionScreen} options={{ title: t('tab.faction') }} />
       )}
     </Tab.Navigator>
   )
@@ -179,7 +191,8 @@ export function RootNavigator() {
         dark: theme.mode === 'dark',
         colors: {
           primary: theme.colors.accent,
-          background: theme.colors.bg,
+          // Прозрачный фон навигатора: под ним рисуется градиент из App.tsx.
+          background: 'transparent',
           card: theme.colors.panel,
           text: theme.colors.text,
           border: theme.colors.border,
@@ -198,7 +211,7 @@ export function RootNavigator() {
           headerStyle: { backgroundColor: theme.colors.panel },
           headerTintColor: theme.colors.text,
           headerTitleStyle: { fontFamily: theme.font.body, fontWeight: '700' },
-          contentStyle: { backgroundColor: theme.colors.bg },
+          contentStyle: { backgroundColor: 'transparent' },
           animation: Platform.OS === 'android' ? 'slide_from_right' : 'default',
         }}
       >

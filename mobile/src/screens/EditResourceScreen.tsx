@@ -51,7 +51,7 @@ export function EditResourceScreen() {
 
   if (!resource) {
     return (
-      <View style={{ flex: 1, backgroundColor: theme.colors.bg, padding: theme.spacing(4) }}>
+      <View style={{ flex: 1, backgroundColor: 'transparent', padding: theme.spacing(4) }}>
         <Txt dim>Ресурс не найден</Txt>
       </View>
     )
@@ -169,7 +169,7 @@ export function EditResourceScreen() {
   )
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader title="Правка ресурса" subtitle={resource.name} />
 
       {banner ? <Banner text={banner.text} tone={banner.tone} onClose={() => setBanner(null)} /> : null}

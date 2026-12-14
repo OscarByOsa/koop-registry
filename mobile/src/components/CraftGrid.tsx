@@ -47,8 +47,8 @@ function Slot({ itemId, name, iconId }: { itemId: string | null; name: string; i
         backgroundColor: itemId ? theme.colors.panelAlt : theme.colors.panel,
         borderWidth: 2,
         // Светлая грань сверху-слева и тёмная снизу-справа — объём слота.
-        borderTopColor: itemId ? '#4a5a63' : theme.colors.borderSoft,
-        borderLeftColor: itemId ? '#4a5a63' : theme.colors.borderSoft,
+        borderTopColor: itemId ? theme.colors.border : theme.colors.borderSoft,
+        borderLeftColor: itemId ? theme.colors.border : theme.colors.borderSoft,
         borderRightColor: theme.colors.bg,
         borderBottomColor: theme.colors.bg,
         alignItems: 'center',

@@ -1,25 +1,38 @@
 /**
- * Экран входа: первое, что видит агент без сессии.
+ * Экран входа — редизайн по макету Figma.
  *
- * Зачем отдельный полноэкранный экран, а не форма в настройках:
- *  - без входа склад и цены живут только на телефоне, и агент об этом должен
- *    знать сразу, а не через неделю, когда потеряет телефон;
- *  - Кооперат — общий реестр, вход это норма, а не настройка;
- *  - после выхода из аккаунта приложение возвращается сюда же, чтобы нельзя
- *    было «случайно остаться без синхронизации».
+ * Композиция из макета:
+ *  - сверху логотип Кооперата (SVG из макета, отрисован в PNG);
+ *  - под ним подпись «Реестр Фракции Кооператы»;
+ *  - карточка с полями «Почта» и «Пароль»;
+ *  - две кнопки в ряд: «Вход» (акцентная) и «Регистрация» (вторичная);
+ *  - внизу «Работать без аккаунта» с пояснением.
  *
- * При этом приложение не блокируется наглухо: если сервер не настроен или
- * недоступен, есть «работать локально» — реестр обязан открываться в поле.
+ * Приложение не блокируется наглухо: если сервер не настроен или недоступен,
+ * реестр всё равно открывается локально — это поле, а не витрина.
  */
 
 import { useState } from 'react'
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native'
+import {
+  ActivityIndicator,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native'
 import { useTheme } from '../theme/ThemeProvider.tsx'
 import { Btn, Txt } from '../components/ui.tsx'
 import { Icon } from '../components/Icon.tsx'
+import { ScreenBg } from '../components/ScreenBg.tsx'
+import { Glass } from '../components/Glass.tsx'
 import { login, register } from '../services/syncEngine.ts'
 import { projectConfig } from '../services/supabase.ts'
 import { haptic } from '../services/native.ts'
+
+const LOGO = require('../../assets/design/logo.png')
 
 export interface AuthScreenProps {
   /** Вызывается после успешного входа или регистрации. */
@@ -81,7 +94,7 @@ export function AuthScreen({ onSignedIn, onSkip, notice }: AuthScreenProps) {
     opts: { secure?: boolean; placeholder?: string; keyboard?: 'email-address' | 'default' } = {}
   ) => (
     <View style={{ gap: theme.spacing(2) }}>
-      <Txt size="xs" mute style={{ textTransform: 'uppercase', letterSpacing: 0.6 }}>
+      <Txt size="s" color={theme.colors.textDim}>
         {label}
       </Txt>
       <TextInput
@@ -95,9 +108,12 @@ export function AuthScreen({ onSignedIn, onSkip, notice }: AuthScreenProps) {
         keyboardType={opts.keyboard ?? 'default'}
         style={{
           minHeight: theme.touch.comfy,
-          backgroundColor: theme.colors.panel,
-          borderRadius: theme.radius.m,
-          paddingHorizontal: theme.spacing(4),
+          // Поле в макете: прозрачное, с обводкой rgba(31,39,44) 2px, радиус 8.
+          backgroundColor: 'transparent',
+          borderRadius: theme.radius.s,
+          borderWidth: 2,
+          borderColor: 'rgba(31,39,44,1)',
+          paddingHorizontal: theme.spacing(3),
           color: theme.colors.text,
           fontSize: theme.font.sizes.m,
         }}
@@ -106,151 +122,144 @@ export function AuthScreen({ onSignedIn, onSkip, notice }: AuthScreenProps) {
   )
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: theme.colors.bg }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView
-        contentContainerStyle={{
-          flexGrow: 1,
-          padding: theme.spacing(6),
-          justifyContent: 'center',
-          gap: theme.spacing(6),
-        }}
-        keyboardShouldPersistTaps="handled"
+    <ScreenBg>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {/* Заголовок */}
-        <View style={{ alignItems: 'center', gap: theme.spacing(3) }}>
-          <View
-            style={{
-              width: 72,
-              height: 72,
-              borderRadius: 36,
-              backgroundColor: theme.colors.panel,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Icon name="handshake" size={32} color={theme.colors.accent} />
-          </View>
-          <Txt size="xxl" bold style={{ textAlign: 'center' }}>
-            Кооперат
-          </Txt>
-          <Txt size="s" mute style={{ textAlign: 'center' }}>
-            Общий реестр цен и складов. Войдите, чтобы правки видели все агенты.
-          </Txt>
-        </View>
-
-        {/* Предупреждения */}
-        {notice ? (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: theme.spacing(3),
-              padding: theme.spacing(3),
-              borderRadius: theme.radius.m,
-              backgroundColor: theme.colors.panel,
-            }}
-          >
-            <Icon name="info" size={20} color={theme.colors.info} />
-            <Txt size="s" dim style={{ flex: 1 }}>
-              {notice}
+        <ScrollView
+          contentContainerStyle={{
+            flexGrow: 1,
+            padding: theme.spacing(5),
+            justifyContent: 'center',
+            gap: theme.spacing(4),
+          }}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Логотип и подпись — как в макете: логотип по центру, под ним строка */}
+          <View style={{ alignItems: 'center', gap: theme.spacing(2) }}>
+            <Image
+              source={LOGO}
+              style={{ width: 230, height: 230 }}
+              resizeMode="contain"
+              accessibilityLabel="Логотип Кооперата"
+            />
+            <Txt size="l" bold style={{ textAlign: 'center' }}>
+              Реестр Фракции Кооператы
             </Txt>
           </View>
-        ) : null}
 
-        {!project ? (
-          <View
-            style={{
-              gap: theme.spacing(2),
-              padding: theme.spacing(4),
-              borderRadius: theme.radius.l,
-              backgroundColor: theme.colors.panel,
-            }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing(2) }}>
-              <Icon name="warning" size={20} color={theme.colors.warn} />
-              <Txt size="s" bold>
-                Сервер не настроен
+          {notice ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: theme.spacing(2),
+                padding: theme.spacing(3),
+                borderRadius: theme.radius.s,
+                backgroundColor: theme.colors.panel,
+              }}
+            >
+              <Icon name="info" size={18} color={theme.colors.info} />
+              <Txt size="s" dim style={{ flex: 1 }}>
+                {notice}
               </Txt>
             </View>
-            <Txt size="xs" mute>
-              Ключи Supabase не заданы при сборке. Реестр работает локально, но правки
-              не уезжают другим агентам.
-            </Txt>
-          </View>
-        ) : (
-          <>
-            {field('Почта', email, setEmail, {
-              placeholder: 'agent@koop.ru',
-              keyboard: 'email-address',
-            })}
-            {field('Пароль', password, setPassword, { secure: true, placeholder: 'не менее 6 символов' })}
+          ) : null}
 
-            {error ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing(2) }}>
-                <Icon name="error" size={18} color={theme.colors.danger} />
-                <Txt size="s" color={theme.colors.danger} style={{ flex: 1 }}>
-                  {error}
+          {/* Карточка с полями и кнопками: стекло из макета — заливка
+              rgba(61,84,110,0.09) и размытие фона, радиус 15. */}
+          <Glass
+            radius={theme.radius.m}
+            blur
+            style={{
+              padding: theme.spacing(4),
+              gap: theme.spacing(3),
+            }}
+          >
+            {!project ? (
+              <>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing(2) }}>
+                  <Icon name="warning" size={18} color={theme.colors.warn} />
+                  <Txt size="s" bold>
+                    Сервер не настроен
+                  </Txt>
+                </View>
+                <Txt size="xs" mute>
+                  Ключи Supabase не заданы при сборке. Реестр работает локально, но правки не
+                  уезжают другим агентам.
                 </Txt>
-              </View>
-            ) : null}
+              </>
+            ) : (
+              <>
+                {field('Почта', email, setEmail, { placeholder: 'agent@koop.ru', keyboard: 'email-address' })}
+                {field('Пароль', password, setPassword, { secure: true, placeholder: 'не менее 6 символов' })}
 
-            {info ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing(2) }}>
-                <Icon name="success" size={18} color={theme.colors.good} />
-                <Txt size="s" color={theme.colors.good} style={{ flex: 1 }}>
-                  {info}
-                </Txt>
-              </View>
-            ) : null}
+                {error ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing(2) }}>
+                    <Icon name="error" size={16} color={theme.colors.danger} />
+                    <Txt size="s" color={theme.colors.danger} style={{ flex: 1 }}>
+                      {error}
+                    </Txt>
+                  </View>
+                ) : null}
 
-            <View style={{ gap: theme.spacing(3) }}>
-              <Btn
-                title="Войти"
-                tone="accent"
-                size="l"
-                full
-                busy={busy === 'login'}
-                disabled={!canSubmit || busy !== null}
-                onPress={() => void submit('login')}
-              />
-              <Btn
-                title="Создать аккаунт"
-                tone="ghost"
-                full
-                busy={busy === 'register'}
-                disabled={!canSubmit || busy !== null}
-                onPress={() => void submit('register')}
-              />
-            </View>
+                {info ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing(2) }}>
+                    <Icon name="success" size={16} color={theme.colors.good} />
+                    <Txt size="s" color={theme.colors.good} style={{ flex: 1 }}>
+                      {info}
+                    </Txt>
+                  </View>
+                ) : null}
 
-            <Txt size="xs" mute style={{ textAlign: 'center' }}>
-              Роль выдаёт Глава Кооперата. Новый аккаунт получает права Наблюдателя.
+                {/* Две кнопки в ряд, как в макете */}
+                <View style={{ flexDirection: 'row', gap: theme.spacing(3), marginTop: theme.spacing(1) }}>
+                  <View style={{ flex: 1 }}>
+                    <Btn
+                      title="Вход"
+                      tone="accent"
+                      full
+                      busy={busy === 'login'}
+                      disabled={!canSubmit || busy !== null}
+                      onPress={() => void submit('login')}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Btn
+                      title="Регистрация"
+                      tone="default"
+                      full
+                      busy={busy === 'register'}
+                      disabled={!canSubmit || busy !== null}
+                      onPress={() => void submit('register')}
+                    />
+                  </View>
+                </View>
+              </>
+            )}
+          </Glass>
+
+          {/* Локальный режим — всегда доступен */}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              haptic.tap()
+              onSkip()
+            }}
+            style={{ alignItems: 'center', paddingVertical: theme.spacing(2), gap: 4 }}
+          >
+            <Txt size="m" color={theme.colors.text}>
+              Работать без аккаунта
             </Txt>
-          </>
-        )}
+            <Txt size="s" mute style={{ textAlign: 'center' }}>
+              Реестр откроется, правки сохранятся локально
+            </Txt>
+          </Pressable>
 
-        {/* Локальный режим — всегда доступен */}
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            haptic.tap()
-            onSkip()
-          }}
-          style={{ alignItems: 'center', paddingVertical: theme.spacing(3) }}
-        >
-          <Txt size="s" dim>
-            Работать без аккаунта
-          </Txt>
-          <Txt size="xs" mute style={{ textAlign: 'center', marginTop: 2 }}>
-            Реестр откроется, правки останутся на телефоне
-          </Txt>
-        </Pressable>
-
-        {busy ? <ActivityIndicator color={theme.colors.accent} /> : null}
-      </ScrollView>
-    </KeyboardAvoidingView>
+          {busy ? <ActivityIndicator color={theme.colors.accent} /> : null}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </ScreenBg>
   )
 }

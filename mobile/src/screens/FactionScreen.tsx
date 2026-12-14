@@ -86,7 +86,7 @@ export function FactionScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader
         title="Склад фракции"
         subtitle={`${stockPositions(registry.faction)} позиций · ${fmt(total)} гаек`}

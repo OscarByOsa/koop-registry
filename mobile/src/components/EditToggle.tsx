@@ -17,6 +17,7 @@ import { useStore } from '../store/useStore.ts'
 import { can } from '../core/permissions.ts'
 import { Txt } from './ui.tsx'
 import { Icon } from './Icon.tsx'
+import { Glass, GLASS_DARK } from './Glass.tsx'
 import { haptic } from '../services/native.ts'
 
 /** Есть ли у текущей роли право вообще что-то менять. */
@@ -58,25 +59,31 @@ export function EditToggle() {
       accessibilityRole="switch"
       accessibilityState={{ checked: editMode }}
       accessibilityLabel={editMode ? 'Выключить режим редактирования' : 'Включить режим редактирования'}
-      style={({ pressed }) => ({
-        minHeight: theme.touch.min,
-        paddingHorizontal: theme.spacing(3),
-        borderRadius: theme.radius.m,
-        backgroundColor: editMode ? theme.colors.accent : theme.colors.panel,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: theme.spacing(2),
-        opacity: pressed ? 0.7 : 1,
-      })}
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
     >
-      <Icon
-        name={editMode ? 'unlock' : 'lock'}
-        size={16}
-        color={editMode ? theme.colors.onAccent : theme.colors.textDim}
-      />
-      <Txt size="s" bold color={editMode ? theme.colors.onAccent : theme.colors.textDim}>
-        {editMode ? 'Правка вкл.' : 'Правка'}
-      </Txt>
+      {/* Капсула из макета: тёмное стекло с размытием; в режиме правки —
+          акцентная заливка. */}
+      <Glass
+        radius={50}
+        tint={editMode ? theme.colors.accent : GLASS_DARK}
+        stroke={editMode ? theme.colors.accent : theme.colors.border}
+        style={{
+          minHeight: theme.touch.min,
+          paddingHorizontal: theme.spacing(4),
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.spacing(2),
+        }}
+      >
+        <Icon
+          name={editMode ? 'unlock' : 'lock'}
+          size={16}
+          color={editMode ? theme.colors.onAccent : theme.colors.textDim}
+        />
+        <Txt size="s" bold color={editMode ? theme.colors.onAccent : theme.colors.textDim}>
+          {editMode ? 'Правка вкл.' : 'Правка'}
+        </Txt>
+      </Glass>
     </Pressable>
   )
 }

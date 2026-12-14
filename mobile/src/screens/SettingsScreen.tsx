@@ -27,9 +27,10 @@ import type { Role } from '../model.ts'
 
 const ROLES: Role[] = ['chief', 'officer', 'agent', 'observer', 'keeper']
 const ACCENTS: { key: AccentName; label: string; color: string }[] = [
-  { key: 'gayka', label: 'Гайка', color: '#ffc465' },
-  { key: 'eden', label: 'Эдем', color: '#72dcc0' },
-  { key: 'rust', label: 'Ржавчина', color: '#e8926b' },
+  // Палитра из нового макета: синий по умолчанию, бирюза и медь — альтернативы.
+  { key: 'gayka', label: 'Синий', color: '#59a7ff' },
+  { key: 'eden', label: 'Бирюза', color: '#72dcc0' },
+  { key: 'rust', label: 'Медь', color: '#e8926b' },
 ]
 
 export function SettingsScreen() {
@@ -116,7 +117,7 @@ export function SettingsScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader title={t('screen.settings')} subtitle={ROLE_LABEL[settings.role]} />
 
       {banner ? <Banner text={banner.text} tone={banner.tone} onClose={() => setBanner(null)} /> : null}

@@ -23,7 +23,7 @@ export function CraftScreen() {
   const crafts = useMemo(() => craftsFor(registry), [registry])
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader
         title="Рецепты"
         subtitle="Предметы в сетке — из прайса; «Пусто» — ячейка не используется"

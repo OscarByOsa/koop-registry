@@ -43,7 +43,7 @@ export function AuditScreen() {
   const doc = useMemo(() => auditDoc(entries), [entries])
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader title={t('screen.audit')} subtitle={`${entries.length} записей · старые ниже`} />
 
       {banner ? <Banner text={banner.text} tone={banner.tone} onClose={() => setBanner(null)} /> : null}

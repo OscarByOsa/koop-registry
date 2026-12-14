@@ -61,7 +61,7 @@ export function OnboardingScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScrollView contentContainerStyle={{ padding: theme.spacing(6), gap: theme.spacing(4) }}>
         <View style={{ alignItems: 'center', gap: theme.spacing(2), marginTop: theme.spacing(8) }}>
           <View
