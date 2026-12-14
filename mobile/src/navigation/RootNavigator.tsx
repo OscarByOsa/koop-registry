@@ -30,6 +30,7 @@ import { AgentsScreen } from '../screens/AgentsScreen.tsx'
 import { ResourceCardScreen } from '../screens/ResourceCardScreen.tsx'
 import { EditResourceScreen } from '../screens/EditResourceScreen.tsx'
 import { PickResourceScreen } from '../screens/PickResourceScreen.tsx'
+import { SyncScreen } from '../screens/SyncScreen.tsx'
 import { RelicsScreen } from '../screens/RelicsScreen.tsx'
 import { AuditScreen } from '../screens/AuditScreen.tsx'
 import { SettingsScreen } from '../screens/SettingsScreen.tsx'
@@ -50,6 +51,7 @@ export type RootStackParamList = {
   Relics: undefined
   Audit: undefined
   Settings: undefined
+  Sync: undefined
   Deficit: undefined
   Shadow: undefined
   Scanner: undefined
@@ -200,6 +202,7 @@ export function RootNavigator() {
         <Stack.Screen name="ResourceCard" component={ResourceCardScreen} options={{ title: 'Ресурс' }} />
         <Stack.Screen name="EditResource" component={EditResourceScreen} options={{ title: 'Правка' }} />
         <Stack.Screen name="PickResource" component={PickResourceScreen} options={{ title: 'Добавить' }} />
+        <Stack.Screen name="Sync" component={SyncScreen} options={{ title: 'Синхронизация' }} />
         <Stack.Screen name="RelicCard" component={ResourceCardScreen} options={{ title: 'Реликвия' }} />
         <Stack.Screen name="AgentStock" component={AgentsScreen} options={{ title: 'Склад агента' }} />
         <Stack.Screen name="Relics" component={RelicsScreen} options={{ title: 'Реестр реликвий' }} />

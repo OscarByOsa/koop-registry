@@ -7,6 +7,9 @@
 
 import { useState } from 'react'
 import { Alert, ScrollView, View } from 'react-native'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import type { RootStackParamList } from '../navigation/RootNavigator.tsx'
 import { useStore, currentActor } from '../store/useStore.ts'
 import { useTheme } from '../theme/ThemeProvider.tsx'
 import { useT } from '../i18n/I18nProvider.tsx'
@@ -32,6 +35,7 @@ const ACCENTS: { key: AccentName; label: string; color: string }[] = [
 export function SettingsScreen() {
   const theme = useTheme()
   const t = useT()
+  const nav = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
   const settings = useStore((s) => s.settings)
   const setSettings = useStore((s) => s.setSettings)
   const registry = useStore((s) => s.registry)
@@ -146,6 +150,14 @@ export function SettingsScreen() {
           <Txt size="xs" mute style={{ marginTop: 4 }}>
             {t('sync.lastSync')}: {lastSyncAt ? humanDateTime(lastSyncAt) : t('sync.never')} · {t('sync.pending')}: {outbox.length}
           </Txt>
+          <View style={{ marginTop: theme.spacing(3) }}>
+            <Btn
+              title="Вход и синхронизация"
+              size="s"
+              tone="accent"
+              onPress={() => nav.navigate('Sync')}
+            />
+          </View>
         </Panel>
 
         {/* Тема */}

@@ -15,6 +15,8 @@ import { RootNavigator } from './src/navigation/RootNavigator.tsx'
 import { useStore } from './src/store/useStore.ts'
 import { Txt } from './src/components/ui.tsx'
 import { ensureNotificationPermission, setupAndroidChannels } from './src/services/native.ts'
+import { startSync, loadSession } from './src/services/syncEngine.ts'
+import { openDatabase, loadOutbox, clearOutbox, bumpAttempts } from './src/db/client.ts'
 
 /** Экран загрузки: реестр читается с диска. */
 function Splash() {
@@ -74,6 +76,61 @@ function Shell() {
       cancelled = true
     }
   }, [hydrate])
+
+  /**
+   * Фоновая синхронизация.
+   *
+   * Запускается только если есть сохранённая сессия: без входа синхронизировать
+   * нечего, а приложение полностью работает локально. Движок сам решает, когда
+   * отправлять (по таймеру, при возврате в приложение), и никогда не теряет
+   * операцию при обрыве связи.
+   */
+  useEffect(() => {
+    if (!hydrated) return
+    let stop: (() => void) | null = null
+    let cancelled = false
+
+    void (async () => {
+      const session = await loadSession()
+      if (!session || cancelled) return
+
+      const env = {
+        EXPO_PUBLIC_SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL,
+        EXPO_PUBLIC_SUPABASE_ANON_KEY: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
+      }
+      const db = openDatabase()
+
+      stop = startSync(
+        {
+          env,
+          session,
+          loadQueue: async () => loadOutbox(db),
+          // Очередь чистим сразу после применения: операции уже на сервере.
+          dropOps: async (opIds) => {
+            clearOutbox(db, opIds)
+            useStore.getState().setOutbox(loadOutbox(db))
+          },
+          bump: async (opId) => bumpAttempts(db, opId),
+          // Чужие изменения пока только считаем: полное слияние описано в
+          // README, но требует разрешения конфликтов по каждому ресурсу.
+          applyRemote: async () => undefined,
+          fetchImpl: fetch,
+          since: useStore.getState().lastSyncAt,
+        },
+        (outcome) => {
+          useStore.getState().setSync(outcome.status, {
+            lastSyncAt: outcome.lastSyncAt,
+            lastError: outcome.lastError,
+          })
+        }
+      )
+    })()
+
+    return () => {
+      cancelled = true
+      stop?.()
+    }
+  }, [hydrated])
 
   if (failed) {
     return (

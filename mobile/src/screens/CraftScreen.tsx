@@ -10,6 +10,7 @@ import { ScrollView, View } from 'react-native'
 import { useStore } from '../store/useStore.ts'
 import { useTheme } from '../theme/ThemeProvider.tsx'
 import { Panel, ScreenHeader, Txt } from '../components/ui.tsx'
+import { ItemIcon } from '../components/ItemIcon.tsx'
 import { craftsFor } from '../db/site.ts'
 import { recipeFeasible } from '../core/calc.ts'
 import type { CraftRecipe } from '../model.ts'
@@ -61,21 +62,25 @@ function CraftCard({ craft, faction }: { craft: CraftRecipe; faction: Record<str
                 style={{
                   flex: 1,
                   aspectRatio: 1,
-                  maxWidth: 56,
+                  maxWidth: 78,
                   borderRadius: theme.radius.s,
                   borderWidth: 1,
                   borderColor: cell ? theme.colors.border : theme.colors.borderSoft,
                   backgroundColor: cell ? theme.colors.panelAlt : 'transparent',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  padding: 2,
+                  padding: 4,
+                  gap: 2,
                 }}
               >
+                {cell ? (
+                  <ItemIcon id={resourceIdOf(cell)} name={nameFor(cell, craft)} size={36} radius={0.18} />
+                ) : null}
                 <Txt
                   size="xs"
                   mute={!cell}
-                  numberOfLines={2}
-                  style={{ textAlign: 'center', fontSize: 9, lineHeight: 11 }}
+                  numberOfLines={1}
+                  style={{ textAlign: 'center', fontSize: 8.5, lineHeight: 10 }}
                 >
                   {cell ? nameFor(cell, craft) : 'Пусто'}
                 </Txt>
@@ -92,6 +97,7 @@ function CraftCard({ craft, faction }: { craft: CraftRecipe; faction: Record<str
             <Txt size="xs" bold mono color={theme.colors.accent} style={{ width: 16 }}>
               {l.key}
             </Txt>
+            <ItemIcon id={resourceIdOf(l.itemId)} name={l.name} size={22} radius={0.2} />
             <Txt size="xs" dim style={{ flex: 1 }} numberOfLines={1}>
               {l.name}
             </Txt>
@@ -129,7 +135,18 @@ function CraftCard({ craft, faction }: { craft: CraftRecipe; faction: Record<str
 }
 
 /**
- * Название предмета для ячейки 56×56.
+ * id ресурса для иконки.
+ *
+ * В сетке крафта предметы хранятся как `ittems:<id>` (позиция прайса) или
+ * `minecraft:...` / `badcars:...` (внешние, иконок в наших ресурсах нет).
+ * Для внешних ItemIcon покажет заглушку с первой буквой.
+ */
+function resourceIdOf(itemId: string): string {
+  return itemId.startsWith('ittems:') ? itemId.slice(7) : itemId
+}
+
+/**
+ * Название предмета для ячейки сетки.
  *
  * Показываем настоящее название из легенды рецепта (не сырой id).
  * В две строки по 9px помещается ~20 символов. Длинные названия сокращаем

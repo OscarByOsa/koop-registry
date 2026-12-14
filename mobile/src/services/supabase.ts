@@ -1,29 +1,31 @@
 /**
- * Supabase: транспорт синхронизации и серверная модель.
+ * Supabase: авторизация и транспорт синхронизации.
  *
- * Почему Supabase, а не Firebase (обоснование под сценарий «агенты в поле»):
+ * ## Почему Supabase, а не Firebase
  *
- *  1. RLS В POSTGRES, А НЕ В ПРАВИЛАХ КЛИЕНТА. Права ролей Кооперата — это
- *     таблица «кто что может», и её естественно выразить SQL-политикой.
- *     У Firebase правила тоже есть, но там нет внешних ключей и транзакций по
- *     нескольким документам, а склад — это именно многострочная транзакция.
+ * Сценарий: агент в глубине Пустошей, связь рвётся на часы, два агента правят
+ * один склад.
  *
- *  2. ИДЕМПОТЕНТНОСТЬ ЧЕРЕЗ UNIQUE(op_id). Очередь шлёт UUID операций; сервер
- *     вставляет строку, конфликт по `op_id` = «уже применено». Это дешевле и
- *     надёжнее, чем читать-проверять-писать в rules.
- *
- *  3. ДЕЛЬТЫ ОСТАТКОВ АТОМАРНЫ. `qty = qty + delta` в одном UPDATE — то, что
- *     нужно двум агентам, которые одновременно привезли товар.
- *
- *  4. REALTIME как «будильник». Он не источник правды: событие лишь говорит
- *     «перечитай», и приложение забирает изменения запросом. Так пропущенное
+ *  1. **Права — это SQL, а не правила клиента.** Роли Кооперата выражаются
+ *     RLS-политикой в Postgres. В Firebase нет внешних ключей и многострочных
+ *     транзакций, а склад — именно многострочная транзакция.
+ *  2. **Идемпотентность через `UNIQUE(op_id)`.** Повтор после обрыва на
+ *     середине ответа не удваивает приход.
+ *  3. **Дельты остатков атомарны.** `qty = qty + delta` одним UPDATE.
+ *  4. **Realtime как «будильник», не источник правды.** Событие говорит
+ *     «перечитай», приложение забирает изменения запросом. Пропущенное
  *     событие не теряет данные.
  *
- *  5. Postgres = SQL для отчётов Кооперата (дефицит, топ владельцев) без
- *     выгрузки всего в клиент.
+ * ## Запись только через RPC
  *
- * Секреты: `SUPABASE_URL` и anon key — в EAS secrets / `.env`, НЕ в коде.
- * Пользовательский токен — в `expo-secure-store`, не в AsyncStorage.
+ * Прямой INSERT в `registry_ops` запрещён политикой: иначе клиент мог бы
+ * подделать `actor_id` и роль. Операции идут через `apply_op`, которая берёт
+ * автора из `auth.uid()` и роль из `profiles`.
+ *
+ * ## Секреты
+ *
+ * URL и anon key — публичные (они и так в бандле). Токен пользователя —
+ * только в SecureStore, никогда в AsyncStorage и никогда в git.
  */
 
 import type { OutboxOp } from '../model.ts'
@@ -42,26 +44,172 @@ export interface SupabaseConfig {
   accessToken: string
 }
 
-/**
- * Заголовки запроса. `apikey` — anon key проекта, `Authorization` — токен
- * пользователя: RLS видит именно его роль.
- */
+/** Заголовки: `apikey` — anon key проекта, `Authorization` — токен пользователя. */
 export function headers(config: SupabaseConfig): Record<string, string> {
   return {
     apikey: config.anonKey,
     Authorization: `Bearer ${config.accessToken}`,
     'Content-Type': 'application/json',
-    Prefer: 'resolution=merge-duplicates,return=representation',
   }
 }
 
 /** Конфиг из окружения. Пустые значения — «синхронизация не настроена». */
-export function configFromEnv(env: Record<string, string | undefined>, accessToken: string): SupabaseConfig | null {
+export function configFromEnv(
+  env: Record<string, string | undefined>,
+  accessToken: string
+): SupabaseConfig | null {
   const url = env.EXPO_PUBLIC_SUPABASE_URL ?? ''
   const anonKey = env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? ''
   if (!url || !anonKey || !accessToken) return null
   return { url: url.replace(/\/$/, ''), anonKey, accessToken }
 }
+
+/* ==========================================================================
+   АВТОРИЗАЦИЯ
+   ========================================================================== */
+
+/** Ответ GoTrue на успешный вход. */
+export interface AuthSession {
+  accessToken: string
+  refreshToken: string
+  /** Unix-время истечения access token, секунды. */
+  expiresAt: number
+  userId: string
+  email: string
+}
+
+interface GoTrueResponse {
+  access_token?: string
+  refresh_token?: string
+  expires_in?: number
+  user?: { id?: string; email?: string }
+  error?: string
+  error_description?: string
+  msg?: string
+}
+
+/** Разбирает ответ GoTrue в сессию. null — если вход не удался. */
+export function parseAuthResponse(status: number, body: string, now: number = Date.now()): AuthSession | null {
+  if (status < 200 || status >= 300) return null
+  let data: GoTrueResponse
+  try {
+    data = JSON.parse(body) as GoTrueResponse
+  } catch {
+    return null
+  }
+  const access = data.access_token
+  const refresh = data.refresh_token
+  const userId = data.user?.id
+  if (!access || !refresh || !userId) return null
+  return {
+    accessToken: access,
+    refreshToken: refresh,
+    expiresAt: now + (data.expires_in ?? 3600) * 1000,
+    userId,
+    email: data.user?.email ?? '',
+  }
+}
+
+/** Текст ошибки авторизации для показа агенту. */
+export function authError(status: number, body: string): string {
+  try {
+    const data = JSON.parse(body) as GoTrueResponse
+    const msg = data.error_description ?? data.msg ?? data.error
+    if (msg) return msg
+  } catch {
+    /* не JSON — покажем общий текст */
+  }
+  if (status === 400) return 'неверный email или пароль'
+  if (status === 429) return 'слишком много попыток, подождите'
+  return `сервер ответил ${status}`
+}
+
+/** Вход по email и паролю. */
+export async function signIn(
+  url: string,
+  anonKey: string,
+  email: string,
+  password: string,
+  fetchImpl: FetchLike
+): Promise<{ ok: true; session: AuthSession } | { ok: false; error: string }> {
+  const res = await fetchImpl(`${url}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: { apikey: anonKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  })
+  const text = await res.text()
+  const session = parseAuthResponse(res.status, text)
+  if (!session) return { ok: false, error: authError(res.status, text) }
+  return { ok: true, session }
+}
+
+/** Регистрация по email и паролю. */
+export async function signUp(
+  url: string,
+  anonKey: string,
+  email: string,
+  password: string,
+  fetchImpl: FetchLike
+): Promise<{ ok: true; session: AuthSession | null; needsConfirm: boolean } | { ok: false; error: string }> {
+  const res = await fetchImpl(`${url}/auth/v1/signup`, {
+    method: 'POST',
+    headers: { apikey: anonKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  })
+  const text = await res.text()
+  if (res.status < 200 || res.status >= 300) {
+    return { ok: false, error: authError(res.status, text) }
+  }
+  const session = parseAuthResponse(res.status, text)
+  // Если подтверждение email включено, сессии нет — пользователь должен
+  // перейти по ссылке из письма.
+  return { ok: true, session, needsConfirm: session === null }
+}
+
+/** Обновляет истёкший токен по refresh token. */
+export async function refreshSession(
+  url: string,
+  anonKey: string,
+  refreshToken: string,
+  fetchImpl: FetchLike
+): Promise<AuthSession | null> {
+  const res = await fetchImpl(`${url}/auth/v1/token?grant_type=refresh_token`, {
+    method: 'POST',
+    headers: { apikey: anonKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh_token: refreshToken }),
+  })
+  const text = await res.text()
+  return parseAuthResponse(res.status, text)
+}
+
+/** Профиль пользователя на сервере. */
+export interface RemoteProfile {
+  id: string
+  role: 'chief' | 'officer' | 'agent' | 'observer' | 'keeper'
+  agentId: string | null
+  displayName: string | null
+}
+
+/** Читает профиль текущего пользователя (роль выдаёт сервер, не клиент). */
+export async function fetchProfile(config: SupabaseConfig, fetchImpl: FetchLike): Promise<RemoteProfile | null> {
+  const res = await fetchImpl(`${config.url}/rest/v1/profiles?select=id,role,agent_id,display_name&limit=1`, {
+    headers: headers(config),
+  })
+  if (!res.ok) return null
+  const rows = (await res.json()) as {
+    id: string
+    role: RemoteProfile['role']
+    agent_id: string | null
+    display_name: string | null
+  }[]
+  const row = rows[0]
+  if (!row) return null
+  return { id: row.id, role: row.role, agentId: row.agent_id, displayName: row.display_name }
+}
+
+/* ==========================================================================
+   ТРАНСПОРТ
+   ========================================================================== */
 
 /** Строка журнала операций на сервере. */
 interface RemoteOp {
@@ -72,52 +220,58 @@ interface RemoteOp {
   payload: Record<string, unknown>
 }
 
-/** Преобразование локальной операции в строку для PostgREST. */
-export function toRemote(op: OutboxOp): RemoteOp {
-  return {
-    op_id: op.opId,
-    at: op.at,
-    kind: op.kind,
-    target_id: op.targetId,
-    payload: op.payload,
+/**
+ * Разбирает ответ `apply_op`.
+ *
+ * `applied` и `duplicate` — операция на сервере есть, её можно убрать из
+ * очереди. `forbidden` — прав нет, повторять бессмысленно (роль не та).
+ */
+export function interpretRpc(opId: string, status: number, body: string): PushOutcome {
+  if (status === 401 || status === 403) {
+    return { status: 'rejected', opId, reason: 'нет доступа к проекту', fatal: true }
   }
+  if (status < 200 || status >= 300) {
+    return { status: 'retry', opId, reason: `сервер ответил ${status}` }
+  }
+
+  // PostgREST возвращает скаляр как JSON: "applied" (с кавычками) или applied.
+  const result = body.trim().replace(/^"|"$/g, '')
+  if (result === 'applied') return { status: 'applied', opId }
+  if (result === 'duplicate') return { status: 'duplicate', opId }
+  if (result === 'forbidden') {
+    return { status: 'rejected', opId, reason: 'роль не позволяет эту операцию', fatal: true }
+  }
+  // Незнакомый ответ — не рискуем терять операцию.
+  return { status: 'retry', opId, reason: `неожиданный ответ: ${result.slice(0, 80)}` }
 }
 
 /**
- * Разбирает ответ PostgREST.
+ * Транспорт поверх Supabase REST.
  *
- * `201`/`200` — применено. `409` — конфликт уникального `op_id`, то есть
- * операция уже была применена ранее: это УСПЕХ, а не ошибка (повтор после
- * обрыва связи). `403` — прав нет, повторять бессмысленно. `5xx` — повторим.
+ * Отправляем по одной операции: так отказ одной не отменяет остальные, а
+ * `duplicate` виден точечно.
  */
-export function interpretResponse(opId: string, status: number, body: string): PushOutcome {
-  if (status >= 200 && status < 300) return { status: 'applied', opId }
-  if (status === 409) return { status: 'duplicate', opId }
-  if (status === 401 || status === 403) {
-    return { status: 'rejected', opId, reason: 'нет прав на сервере', fatal: true }
-  }
-  if (status === 400 || status === 422) {
-    return { status: 'rejected', opId, reason: body.slice(0, 200) || 'некорректная операция', fatal: true }
-  }
-  return { status: 'retry', opId, reason: `сервер ответил ${status}` }
-}
-
-/** Создаёт транспорт синхронизации поверх Supabase REST. */
 export function createSupabaseTransport(config: SupabaseConfig, fetchImpl: FetchLike): SyncTransport {
   return {
     async push(ops) {
-      // Отправляем по одной: так ошибка одной операции не отменяет остальные,
-      // и `op_id`-конфликт виден точечно.
       const outcomes: PushOutcome[] = []
       for (const op of ops) {
         try {
-          const res = await fetchImpl(`${config.url}/rest/v1/registry_ops`, {
+          const res = await fetchImpl(`${config.url}/rest/v1/rpc/apply_op`, {
             method: 'POST',
             headers: headers(config),
-            body: JSON.stringify(toRemote(op)),
+            body: JSON.stringify({
+              p_op_id: op.opId,
+              p_at: op.at,
+              p_kind: op.kind,
+              p_target: op.target,
+              p_target_id: op.targetId,
+              p_payload: op.payload,
+              p_risk: riskOf(op),
+            }),
           })
           const text = await res.text()
-          outcomes.push(interpretResponse(op.opId, res.status, text))
+          outcomes.push(interpretRpc(op.opId, res.status, text))
         } catch (e) {
           outcomes.push({ status: 'retry', opId: op.opId, reason: e instanceof Error ? e.message : 'сеть' })
         }
@@ -132,7 +286,7 @@ export function createSupabaseTransport(config: SupabaseConfig, fetchImpl: Fetch
       const res = await fetchImpl(`${config.url}/rest/v1/registry_ops?${query}`, {
         headers: headers(config),
       })
-      if (!res.ok) throw new Error(`pull failed: ${res.status}`)
+      if (!res.ok) throw new Error(`не удалось забрать изменения: ${res.status}`)
       const rows = (await res.json()) as RemoteOp[]
       return rows.map(
         (r): PulledChange => ({
@@ -147,113 +301,24 @@ export function createSupabaseTransport(config: SupabaseConfig, fetchImpl: Fetch
   }
 }
 
-/* ==========================================================================
-   СХЕМА СЕРВЕРА
-   ========================================================================== */
-
 /**
- * SQL для применения в Supabase (SQL editor / миграции).
- * Хранится рядом с клиентом, чтобы схема и код не разъезжались.
- *
- * RLS повторяет `src/core/permissions.ts`:
- *  - читать реестр — любой член Кооперата;
- *  - писать цены — Глава и Офицер (роль из `profiles`);
- *  - реликвии — Глава и Хранитель;
- *  - аудит — свой или для Главы/Офицера.
+ * Риск операции для серверной проверки прав.
+ * Реликвии и «серый» товар требуют другой роли, поэтому риск едет вместе
+ * с операцией — иначе сервер не отличит обычную сделку от реликтовой.
  */
-export const SERVER_SCHEMA = `
--- Профили: роль берётся отсюда, а не из клиента.
-create table if not exists profiles (
-  id uuid primary key references auth.users on delete cascade,
-  role text not null default 'observer'
-    check (role in ('chief','officer','agent','observer','keeper')),
-  agent_id text,
-  created_at timestamptz not null default now()
-);
+export function riskOf(op: OutboxOp): 'normal' | 'gray' | 'relic' {
+  const risk = op.payload.risk
+  if (risk === 'relic' || risk === 'gray' || risk === 'normal') return risk
+  return 'normal'
+}
 
--- Журнал операций: append-only, идемпотентный по op_id.
-create table if not exists registry_ops (
-  op_id uuid primary key,
-  at timestamptz not null,
-  actor_id uuid not null references auth.users,
-  actor_role text not null,
-  kind text not null,
-  target text not null,
-  target_id text not null,
-  payload jsonb not null default '{}'::jsonb,
-  risk text not null default 'normal',
-  created_at timestamptz not null default now()
-);
-create index if not exists idx_ops_at on registry_ops (at desc);
-create index if not exists idx_ops_target on registry_ops (target_id, at desc);
+/** Публичный URL проекта и anon key из `app.json` (extra) или окружения. */
+export function projectConfig(env: Record<string, string | undefined>): { url: string; anonKey: string } | null {
+  const url = env.EXPO_PUBLIC_SUPABASE_URL ?? ''
+  const anonKey = env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? ''
+  if (!url || !anonKey) return null
+  return { url: url.replace(/\/$/, ''), anonKey }
+}
 
--- Текущие остатки: атомарный инкремент дельты.
-create table if not exists stock (
-  owner text not null,
-  resource_id text not null,
-  qty integer not null default 0 check (qty >= 0),
-  updated_at timestamptz not null default now(),
-  primary key (owner, resource_id)
-);
-
--- Текущие цены.
-create table if not exists prices (
-  resource_id text primary key,
-  price integer not null check (price >= 0),
-  updated_at timestamptz not null default now()
-);
-
--- Применение операции: идемпотентно и атомарно.
-create or replace function apply_op(
-  p_op_id uuid, p_at timestamptz, p_actor uuid, p_role text,
-  p_kind text, p_target text, p_target_id text, p_payload jsonb, p_risk text
-) returns void language plpgsql security definer as $$
-begin
-  insert into registry_ops (op_id, at, actor_id, actor_role, kind, target, target_id, payload, risk)
-  values (p_op_id, p_at, p_actor, p_role, p_kind, p_target, p_target_id, p_payload, p_risk)
-  on conflict (op_id) do nothing;
-
-  if p_kind = 'stock' then
-    insert into stock (owner, resource_id, qty)
-    values (p_payload->>'owner', p_target_id, greatest(0, (p_payload->>'delta')::int))
-    on conflict (owner, resource_id) do update
-      set qty = greatest(0, stock.qty + (p_payload->>'delta')::int),
-          updated_at = now();
-  elsif p_kind = 'price' then
-    insert into prices (resource_id, price) values (p_target_id, (p_payload->>'price')::int)
-    on conflict (resource_id) do update set price = excluded.price, updated_at = now();
-  end if;
-end;
-$$;
-
-alter table profiles enable row level security;
-alter table registry_ops enable row level security;
-alter table stock enable row level security;
-alter table prices enable row level security;
-
--- Читать может любой аутентифицированный агент Кооперата.
-create policy read_ops on registry_ops for select to authenticated using (true);
-create policy read_stock on stock for select to authenticated using (true);
-create policy read_prices on prices for select to authenticated using (true);
-
--- Писать журнал — только через функцию (клиент не вставляет напрямую).
-create policy no_direct_insert on registry_ops for insert to authenticated with check (false);
-
--- Свой профиль читает каждый, правит только Глава.
-create policy read_profile on profiles for select to authenticated using (true);
-create policy chief_updates_profiles on profiles for update to authenticated
-  using (exists (select 1 from profiles p where p.id = auth.uid() and p.role = 'chief'));
-
--- Остатки: агент — свой склад; офицер и глава — любые.
-create policy stock_write on stock for all to authenticated using (
-  exists (
-    select 1 from profiles p where p.id = auth.uid()
-      and (p.role in ('chief','officer') or (p.role = 'agent' and p.agent_id = stock.owner))
-  )
-);
-
--- Цены: офицер и глава; реликвии — ещё и хранитель.
-create policy prices_write on prices for all to authenticated using (
-  exists (select 1 from profiles p where p.id = auth.uid() and p.role in ('chief','officer','keeper'))
-);
-`
+/** Настроена ли синхронизация (без попытки входа). */
+export const isConfigured = (env: Record<string, string | undefined>): boolean => projectConfig(env) !== null
