@@ -14,7 +14,8 @@ import { Platform, View } from 'react-native'
 import { NavigationContainer, type LinkingOptions } from '@react-navigation/native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { BlurView } from 'expo-blur'
-import { Icon, type IconName } from '../components/Icon.tsx'
+import { DesignIcon } from '../components/DesignIcon.tsx'
+import type { DesignIconName } from '../theme/designIcons.ts'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -71,8 +72,8 @@ export type TabParamList = {
 const Tab = createBottomTabNavigator<TabParamList>()
 const Stack = createNativeStackNavigator<RootStackParamList>()
 
-/** Иконки вкладок из lucide — единый вес линии, а не текстовые глифы. */
-const ICONS: Record<keyof TabParamList, IconName> = {
+/** Иконки вкладок — SVG из макета Figma (не lucide). */
+const ICONS: Record<keyof TabParamList, DesignIconName> = {
   Catalog: 'catalog',
   Auto: 'auto',
   Craft: 'craft',
@@ -128,13 +129,11 @@ function Tabs() {
         // Подпись не переносится: одна строка, при нехватке — многоточие.
         tabBarLabelPosition: 'below-icon',
         tabBarAllowFontScaling: false,
-        tabBarIcon: ({ color, focused }) => (
-          <Icon
+        tabBarIcon: ({ color }) => (
+          <DesignIcon
             name={ICONS[route.name as keyof TabParamList] ?? 'catalog'}
-            size={isTablet ? 24 : 21}
+            size={isTablet ? 24 : 22}
             color={color}
-            // Активная вкладка чуть плотнее — так видно выбор без подписи.
-            strokeWidth={focused ? 2.4 : 2}
           />
         ),
         tabBarItemStyle: { minHeight: theme.touch.min },

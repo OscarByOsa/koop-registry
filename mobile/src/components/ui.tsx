@@ -28,6 +28,8 @@ import { useTheme } from '../theme/ThemeProvider.tsx'
 import { useT } from '../i18n/I18nProvider.tsx'
 import { Icon, type IconName } from './Icon.tsx'
 import { Glass, GLASS_DARK } from './Glass.tsx'
+import { DesignIcon } from './DesignIcon.tsx'
+import type { DesignIconName } from '../theme/designIcons.ts'
 import { PILL_RADIUS, type Theme } from '../theme/index.ts'
 import type { Risk } from '../model.ts'
 
@@ -85,6 +87,8 @@ export interface BtnProps {
   icon?: string
   /** Иконка из набора lucide. Предпочтительнее текстового `icon`. */
   iconName?: IconName
+  /** Иконка из макета Figma (SVG). */
+  designIcon?: DesignIconName
   full?: boolean
   accessibilityHint?: string
   testID?: string
@@ -100,6 +104,7 @@ export function Btn({
   size = 'm',
   icon,
   iconName,
+  designIcon,
   full,
   accessibilityHint,
   testID,
@@ -132,7 +137,9 @@ export function Btn({
   const content = (
     <>
       {busy ? <ActivityIndicator color={fg} size="small" /> : null}
-      {iconName && !busy ? (
+      {designIcon && !busy ? (
+        <DesignIcon name={designIcon} size={size === 's' ? 16 : 18} color={fg} />
+      ) : iconName && !busy ? (
         <Icon name={iconName} size={size === 's' ? 16 : 18} color={fg} />
       ) : icon && !busy ? (
         <Text style={{ fontSize: theme.font.sizes.l, color: fg }}>{icon}</Text>
@@ -638,7 +645,7 @@ export function SearchBox({
         minHeight: theme.touch.comfy,
       }}
     >
-      <Icon name="search" size={18} color={theme.colors.textMute} />
+      <DesignIcon name="search" size={18} color={theme.colors.textMute} />
       <TextInput
         value={local}
         onChangeText={change}

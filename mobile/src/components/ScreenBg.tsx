@@ -75,7 +75,8 @@ function Glow({ id, size, x, y, colors, opacity, duration, drift, delay = 0 }: G
   const transform = [
     { translateX: t.interpolate({ inputRange: [0, 1], outputRange: [0, drift.x] }) },
     { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, drift.y] }) },
-    { scale: t.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) },
+    // Заметнее «дыхание»: разница в 12% на размытом пятне почти не видна.
+    { scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.25] }) },
   ]
 
   return (
@@ -122,8 +123,8 @@ export function ScreenBg({ children, style }: ScreenBgProps) {
         y={-unit * 0.08}
         colors={BLUE}
         opacity={dark ? 0.34 : 0.16}
-        duration={9000}
-        drift={{ x: -unit * 0.06, y: unit * 0.05 }}
+        duration={6000}
+        drift={{ x: -unit * 0.22, y: unit * 0.18 }}
       />
       <Glow
         id="glow-left"
@@ -132,8 +133,8 @@ export function ScreenBg({ children, style }: ScreenBgProps) {
         y={height * 0.14}
         colors={BLUE}
         opacity={dark ? 0.24 : 0.12}
-        duration={11000}
-        drift={{ x: unit * 0.07, y: -unit * 0.04 }}
+        duration={7000}
+        drift={{ x: unit * 0.24, y: -unit * 0.16 }}
         delay={800}
       />
       <Glow
@@ -143,8 +144,8 @@ export function ScreenBg({ children, style }: ScreenBgProps) {
         y={-unit * 0.14}
         colors={ICE}
         opacity={dark ? 0.12 : 0.06}
-        duration={13000}
-        drift={{ x: unit * 0.05, y: unit * 0.06 }}
+        duration={8000}
+        drift={{ x: unit * 0.18, y: unit * 0.2 }}
         delay={1500}
       />
       <Glow
@@ -154,8 +155,8 @@ export function ScreenBg({ children, style }: ScreenBgProps) {
         y={height * 0.56}
         colors={BLUE}
         opacity={dark ? 0.2 : 0.1}
-        duration={10000}
-        drift={{ x: -unit * 0.05, y: -unit * 0.05 }}
+        duration={6500}
+        drift={{ x: -unit * 0.2, y: -unit * 0.18 }}
         delay={400}
       />
       {/* Лёгкое затемнение поверх пятен: иначе свечение съедает контраст

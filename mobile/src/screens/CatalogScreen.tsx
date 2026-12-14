@@ -139,7 +139,7 @@ export function CatalogScreen() {
               title=""
               size="s"
               tone="ghost"
-              iconName="settings"
+              designIcon="settings"
               onPress={() => nav.navigate('Settings')}
               accessibilityHint="Настройки, аудит, реликвии"
             />

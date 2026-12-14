@@ -16,7 +16,7 @@ import { useTheme } from '../theme/ThemeProvider.tsx'
 import { useStore } from '../store/useStore.ts'
 import { can } from '../core/permissions.ts'
 import { Txt } from './ui.tsx'
-import { Icon } from './Icon.tsx'
+import { DesignIcon } from './DesignIcon.tsx'
 import { Glass, GLASS_DARK } from './Glass.tsx'
 import { haptic } from '../services/native.ts'
 
@@ -75,8 +75,8 @@ export function EditToggle() {
           gap: theme.spacing(2),
         }}
       >
-        <Icon
-          name={editMode ? 'unlock' : 'lock'}
+        <DesignIcon
+          name="lock"
           size={16}
           color={editMode ? theme.colors.onAccent : theme.colors.textDim}
         />
