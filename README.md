@@ -7,12 +7,10 @@
 [![Expo SDK 54](https://img.shields.io/badge/Expo-SDK%2054-000020?logo=expo&logoColor=white)](https://expo.dev)
 [![React Native 0.81](https://img.shields.io/badge/React%20Native-0.81-61DAFB?logo=react&logoColor=white)](https://reactnative.dev)
 [![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Tests](https://img.shields.io/badge/tests-205%20passing-4c9a52)](#проверки)
+[![Tests](https://img.shields.io/badge/tests-251%20passing-4c9a52)](#проверки)
 [![Android](https://img.shields.io/badge/Android-APK%20%E2%86%93-3DDC84?logo=android&logoColor=white)](../../releases/latest)
 
-<img src="docs/screenshots/catalog.png" width="260" alt="Каталог" />
-<img src="docs/screenshots/auto-craft.png" width="260" alt="Крафт авто" />
-<img src="docs/screenshots/recipes.png" width="260" alt="Рецепты" />
+<img src="docs/screenshots/banner.jpg" width="820" alt="Реестр Кооперата — каталог на телефоне" />
 
 </div>
 
