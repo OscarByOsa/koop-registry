@@ -10,10 +10,10 @@
  * Вкладки, недоступные роли, скрываются, а не блокируются: меньше шума.
  */
 
-import { Platform, View } from 'react-native'
+import { Platform, StyleSheet, View } from 'react-native'
 import { NavigationContainer, type LinkingOptions } from '@react-navigation/native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
-import { BlurView } from 'expo-blur'
+import { LinearGradient } from 'expo-linear-gradient'
 import { DesignIcon } from '../components/DesignIcon.tsx'
 import type { DesignIconName } from '../theme/designIcons.ts'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
@@ -100,28 +100,38 @@ function Tabs() {
         tabBarActiveTintColor: theme.colors.accent,
         tabBarInactiveTintColor: theme.colors.textMute,
         tabBarStyle: {
-          // Стекло из макета: полупрозрачная панель, фон просвечивает.
-          backgroundColor: theme.colors.panel,
-          borderTopColor: theme.colors.borderSoft,
-          // Шесть вкладок на узком экране: подписи в один короткий ряд,
-          // иконка компактная. Иначе «Крафт авто» и «Склады агентов»
-          // обрезаются до «Крафт а…» и «Склады…».
-          height: (isTablet ? 64 : 56) + insets.bottom,
-          paddingBottom: insets.bottom + (isTablet ? 8 : 6),
-          paddingTop: 8,
+          // Бар из макета: не панель, а градиентная дымка от прозрачного
+          // к чёрному с размытием. Рамки сверху нет.
+          backgroundColor: 'transparent',
+          borderTopWidth: 0,
+          elevation: 0,
+          // Высота как в макете (167 px при ширине 466), но без лишнего
+          // воздуха: градиент должен начинаться над иконками, а не занимать
+          // пол-экрана.
+          height: (isTablet ? 96 : 84) + insets.bottom,
+          paddingBottom: insets.bottom + (isTablet ? 8 : 4),
+          paddingTop: isTablet ? 26 : 22,
         },
-        // Размытие фона под панелью: без него она просто полупрозрачная.
+        // Дымка: только градиент в чёрный. Размытие из макета (18.8 px)
+        // на телефоне даёт видимую серую полосу с резкой границей, поэтому
+        // оставили чистый градиент — контент так же растворяется внизу.
         tabBarBackground: () => (
-          <BlurView
-            experimentalBlurMethod="dimezisBlurView"
-            intensity={40}
-            tint={theme.mode === 'dark' ? 'dark' : 'light'}
-            style={{ flex: 1 }}
-          />
+          <View style={StyleSheet.absoluteFill}>
+            <LinearGradient
+              colors={
+                theme.mode === 'dark'
+                  ? ['rgba(0,0,0,0)', 'rgba(0,0,0,1)']
+                  : ['rgba(243,246,245,0)', 'rgba(243,246,245,1)']
+              }
+              style={StyleSheet.absoluteFill}
+            />
+          </View>
         ),
         tabBarLabelStyle: {
-          fontSize: isTablet ? theme.font.sizes.s : 10,
-          fontWeight: '700',
+          // В макете подпись — 10 px при ширине 466, то есть мелкая.
+          fontSize: isTablet ? 10 : 8,
+          // В макете подпись тонкая, без жирности.
+          fontWeight: '400',
           // Не даём React Navigation добавить лишние отступы под подпись.
           marginTop: 2,
           marginBottom: 0,
@@ -132,7 +142,7 @@ function Tabs() {
         tabBarIcon: ({ color }) => (
           <DesignIcon
             name={ICONS[route.name as keyof TabParamList] ?? 'catalog'}
-            size={isTablet ? 24 : 22}
+            size={isTablet ? 21 : 18}
             color={color}
           />
         ),

@@ -11,7 +11,7 @@
  *   vector-1-32  — шестерёнка (настройки)
  *   vector-1-41  — поиск
  *   vector-1-78  — замок (кнопка «Правка»)
- *   vector-1-91  — компас (сортировка «Риск»)
+ *   vector-1-91  — гайка (иконка валюты рядом с ценой)
  *
  * Генерируется `src/theme/designIcons.ts` — строки SVG, которые рисуются
  * через `SvgXml` из react-native-svg. Строки, а не файлы, потому что так
@@ -41,7 +41,7 @@ const MAP = {
   'vector-1-159.svg': 'agents',
   'vector-1-160.svg': 'faction',
   'vector-1-32.svg': 'settings',
-  'vector-1-91.svg': 'compass',
+  'vector-1-91.svg': 'nut',
 }
 
 const entries = []

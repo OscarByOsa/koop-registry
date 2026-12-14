@@ -22,6 +22,7 @@ import { useT } from '../i18n/I18nProvider.tsx'
 import { Banner, Btn, Chip, Empty, ScreenHeader, SearchBox, Txt } from '../components/ui.tsx'
 import { ItemIcon } from '../components/ItemIcon.tsx'
 import { EditToggle } from '../components/EditToggle.tsx'
+import { DesignIcon } from '../components/DesignIcon.tsx'
 import { filterResources, emptyFilter, type CatalogFilter, type SortMode } from '../core/search.ts'
 import { priceText } from '../core/format.ts'
 import { tierColor } from '../theme/index.ts'
@@ -112,13 +113,12 @@ export function CatalogScreen() {
               </Txt>
             </View>
 
-            <View style={{ alignItems: 'flex-end', gap: 2 }}>
+            {/* Цена в макете — число и иконка гайки, без подписи единицы. */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing(2) }}>
               <Txt size="l" bold mono color={theme.colors.text}>
                 {priceText(item)}
               </Txt>
-              <Txt size="xs" mute>
-                {item.unit}
-              </Txt>
+              <DesignIcon name="nut" size={22} color={theme.colors.text} />
             </View>
           </View>
         </Glass>
