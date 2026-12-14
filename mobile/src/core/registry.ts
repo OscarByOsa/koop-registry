@@ -86,7 +86,10 @@ function makeHistory(
       kind,
       target,
       targetId,
-      payload,
+      // Риск едет вместе с операцией: сервер по нему решает, кто вправе
+      // править реликвию. Без него проверка прав пропускала бы всех.
+      payload: { ...payload, risk },
+      risk,
       attempts: 0,
     },
   }

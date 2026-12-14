@@ -118,7 +118,19 @@ test('setPrice updates the catalog, the overlay and price history payload', () =
   assert.equal(m.registry.edits.iron?.price, 33)
   assert.equal(m.audit.before, 20)
   assert.equal(m.audit.after, 33)
-  assert.deepEqual(m.outbox.payload, { resourceId: 'iron', price: 33, prev: 20 })
+  // `risk` едет в payload и отдельным полем: сервер по нему решает, кто
+  // вправе править реликвию. Без него проверка прав пропускала бы всех.
+  assert.deepEqual(m.outbox.payload, { resourceId: 'iron', price: 33, prev: 20, risk: 'normal' })
+  assert.equal(m.outbox.risk, 'normal')
+})
+
+test('a relic price carries its risk so the server can gate it', () => {
+  // Железо обычное, поэтому проверим на реликвии из прайса.
+  const relic = seed.resources.find((r) => r.risk === 'relic')
+  if (!relic) return // нет реликвий в прайсе — проверка неприменима
+  const m = setPrice(seed, chief, relic.id, relic.price + 1, AT)
+  assert.equal(m.outbox.risk, 'relic')
+  assert.equal(m.outbox.payload.risk, 'relic')
 })
 
 test('price must be a non-negative finite number', () => {

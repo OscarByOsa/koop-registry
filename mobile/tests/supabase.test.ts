@@ -108,9 +108,20 @@ test('apply_op results are classified the way the queue needs', () => {
   assert.equal(forbidden.status === 'rejected' && forbidden.fatal, true)
   // Сбой сервера: повторим.
   assert.equal(interpretRpc('a', 503, '').status, 'retry')
-  // Токен истёк: без повторов, нужен вход.
-  const unauth = interpretRpc('a', 401, '')
-  assert.equal(unauth.status, 'rejected')
+})
+
+test('an expired token is retried, never dropped', () => {
+  // 401 значит «сессия истекла», а не «нет прав». Пометить операцию
+  // fatal здесь — значит удалить правку из очереди навсегда: агент
+  // увидит «очередь 0», а на сервере ничего не появится.
+  const expired = interpretRpc('a', 401, '')
+  assert.equal(expired.status, 'retry')
+})
+
+test('a project-level denial is fatal so the queue does not spin forever', () => {
+  const denied = interpretRpc('a', 403, '')
+  assert.equal(denied.status, 'rejected')
+  assert.equal(denied.status === 'rejected' && denied.fatal, true)
 })
 
 test('an unknown RPC answer is retried, never dropped', () => {

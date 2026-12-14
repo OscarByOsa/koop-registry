@@ -23,8 +23,8 @@ import { humanDateTime } from '../core/format.ts'
 import { ROLE_LABEL } from '../core/permissions.ts'
 import { haptic } from '../services/native.ts'
 import { describeStatus } from '../services/sync.ts'
-import { loadOutbox } from '../db/client.ts'
-import { openDatabase } from '../db/client.ts'
+import { loadOutbox, openDatabase, clearOutbox, bumpAttempts, saveRegistry } from '../db/client.ts'
+import { applyChanges } from '../services/merge.ts'
 import type { Role } from '../model.ts'
 
 export function SyncScreen() {
@@ -57,7 +57,9 @@ export function SyncScreen() {
   const loadRemoteRole = useCallback(
     async (s: StoredSession) => {
       if (!project) return
-      const profile = await fetchProfile({ ...project, accessToken: s.accessToken }, fetch)
+      // userId обязателен: политика read_profile пускает ко всем профилям,
+      // и без фильтра мы получали роль чужого аккаунта.
+      const profile = await fetchProfile({ ...project, accessToken: s.accessToken }, s.userId, fetch)
       if (profile) {
         setRemoteRole(profile.role)
         // Локальную роль приводим к серверной: иначе интерфейс покажет права,
@@ -132,19 +134,47 @@ export function SyncScreen() {
         env,
         session,
         loadQueue: async () => loadOutbox(db),
-        dropOps: async () => undefined,
-        bump: async () => undefined,
-        applyRemote: async () => undefined,
+        // Применённые операции убираем из очереди, иначе они уходят повторно
+        // и счётчик «в очереди» никогда не падает до нуля.
+        dropOps: async (opIds) => {
+          clearOutbox(db, opIds)
+        },
+        bump: async (opId) => {
+          bumpAttempts(db, opId)
+        },
+        // Чужие изменения вливаем в локальный реестр. Склад берём по итоговому
+        // количеству от сервера, а не по дельте — иначе повтор удвоил бы приход.
+        applyRemote: async (changes) => {
+          const current = useStore.getState().registry
+          const merged = applyChanges(current, changes)
+          if (merged !== current) {
+            saveRegistry(db, merged, new Date().toISOString())
+            await useStore.getState().replaceRegistry(merged)
+          }
+        },
         fetchImpl: fetch,
         since: lastSyncAt,
       })
       setOutbox(await loadOutbox(db))
       setSync(outcome.status, { lastSyncAt: outcome.lastSyncAt, lastError: outcome.lastError })
-      haptic.success()
-      setBanner({
-        text: `Отправлено: ${outcome.pushed}, получено: ${outcome.pulled}`,
-        tone: 'success',
-      })
+      if (outcome.rejected.length) {
+        // Отвергнутые операции больше не в очереди — без этого сообщения
+        // агент решил бы, что всё уехало, и не узнал бы о потере.
+        haptic.error()
+        setBanner({
+          text: `Сервер отклонил ${outcome.rejected.length}: ${outcome.rejected[0].reason}`,
+          tone: 'error',
+        })
+      } else if (outcome.lastError) {
+        haptic.warn()
+        setBanner({ text: outcome.lastError, tone: 'warn' })
+      } else {
+        haptic.success()
+        setBanner({
+          text: `Отправлено: ${outcome.pushed}, получено: ${outcome.pulled}`,
+          tone: 'success',
+        })
+      }
     } catch (e) {
       haptic.error()
       setBanner({ text: e instanceof Error ? e.message : 'Синхронизация не удалась', tone: 'error' })

@@ -65,6 +65,23 @@ function migrate(handle: SQLite.SQLiteDatabase): void {
 }
 
 /** Читает реестр. Пустая БД — эталонный прайс. */
+/**
+ * Сохраняет снимок реестра без записи в аудит и очередь.
+ *
+ * Нужно для слияния изменений с сервера: там нет локальной операции,
+ * которую надо отправить обратно, но снимок обязан обновиться — иначе
+ * после перезапуска приложение вернётся к состоянию до синхронизации.
+ */
+export function saveRegistry(handle: SQLite.SQLiteDatabase, registry: Registry, at: string): void {
+  handle.withTransactionSync(() => {
+    handle.runSync(
+      `INSERT INTO registry (id, payload, updated_at) VALUES (1, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at`,
+      [JSON.stringify(registry), at]
+    )
+  })
+}
+
 export function loadRegistry(handle: SQLite.SQLiteDatabase): Registry {
   const row = handle.getFirstSync<{ payload: string }>(`SELECT payload FROM registry WHERE id = 1`)
   if (!row) return seed

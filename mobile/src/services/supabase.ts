@@ -190,9 +190,22 @@ export interface RemoteProfile {
   displayName: string | null
 }
 
-/** Читает профиль текущего пользователя (роль выдаёт сервер, не клиент). */
-export async function fetchProfile(config: SupabaseConfig, fetchImpl: FetchLike): Promise<RemoteProfile | null> {
-  const res = await fetchImpl(`${config.url}/rest/v1/profiles?select=id,role,agent_id,display_name&limit=1`, {
+/**
+ * Читает профиль ТЕКУЩЕГО пользователя (роль выдаёт сервер, не клиент).
+ *
+ * Обязательно фильтруем по `id=eq.<userId>`. Политика `read_profile`
+ * разрешает читать ВСЕ профили Кооперата, поэтому запрос без фильтра
+ * возвращает первую попавшуюся строку — и Глава получал чужую роль
+ * «Наблюдатель». Это была причина, по которой синхронизация «не работала».
+ */
+export async function fetchProfile(
+  config: SupabaseConfig,
+  userId: string,
+  fetchImpl: FetchLike
+): Promise<RemoteProfile | null> {
+  if (!userId) return null
+  const query = `select=id,role,agent_id,display_name&id=eq.${encodeURIComponent(userId)}&limit=1`
+  const res = await fetchImpl(`${config.url}/rest/v1/profiles?${query}`, {
     headers: headers(config),
   })
   if (!res.ok) return null
@@ -227,7 +240,14 @@ interface RemoteOp {
  * очереди. `forbidden` — прав нет, повторять бессмысленно (роль не та).
  */
 export function interpretRpc(opId: string, status: number, body: string): PushOutcome {
-  if (status === 401 || status === 403) {
+  // 401 — истёк токен. Это ВРЕМЕННО, а не «нет прав»: сессию можно обновить.
+  // Помечать операцию fatal здесь нельзя — она будет удалена из очереди и
+  // потеряна навсегда. Повторяем после обновления токена.
+  if (status === 401) {
+    return { status: 'retry', opId, reason: 'сессия истекла, нужен повторный вход' }
+  }
+  // 403 — ключ не тот или доступ закрыт на уровне проекта. Повтор не поможет.
+  if (status === 403) {
     return { status: 'rejected', opId, reason: 'нет доступа к проекту', fatal: true }
   }
   if (status < 200 || status >= 300) {
@@ -307,6 +327,9 @@ export function createSupabaseTransport(config: SupabaseConfig, fetchImpl: Fetch
  * с операцией — иначе сервер не отличит обычную сделку от реликтовой.
  */
 export function riskOf(op: OutboxOp): 'normal' | 'gray' | 'relic' {
+  // Сначала явное поле операции, затем payload (для совместимости с
+  // очередями, записанными до появления поля risk).
+  if (op.risk === 'relic' || op.risk === 'gray' || op.risk === 'normal') return op.risk
   const risk = op.payload.risk
   if (risk === 'relic' || risk === 'gray' || risk === 'normal') return risk
   return 'normal'

@@ -123,7 +123,7 @@ export async function login(
   await saveSession(session)
 
   const config: SupabaseConfig = { ...project, accessToken: session.accessToken }
-  const profile = await fetchProfile(config, fetchImpl)
+  const profile = await fetchProfile(config, session.userId, fetchImpl)
   return { ok: true, session, role: profile?.role ?? 'observer' }
 }
 
@@ -168,6 +168,8 @@ export interface SyncOutcome {
   pushed: number
   /** Сколько изменений пришло с сервера. */
   pulled: number
+  /** Операции, которые сервер отверг навсегда (нет прав, плохие данные). */
+  rejected: { opId: string; reason: string }[]
 }
 
 export interface SyncDeps {
@@ -203,6 +205,7 @@ export async function syncOnce(deps: SyncDeps): Promise<SyncOutcome> {
       lastError: 'Синхронизация не настроена',
       pushed: 0,
       pulled: 0,
+      rejected: [],
     }
   }
 
@@ -213,11 +216,20 @@ export async function syncOnce(deps: SyncDeps): Promise<SyncOutcome> {
   const queue = await deps.loadQueue()
   const result = await flush(queue, transport)
 
-  // Убираем применённые и «повторы», у которых вырос счётчик.
-  const done = queue
-    .filter((op) => !result.queue.some((q) => q.opId === op.opId))
-    .map((op) => op.opId)
+  // Убираем из очереди только то, что сервер действительно принял.
+  //
+  // Раньше удалялось всё, чего нет в `result.queue`, — включая операции,
+  // отвергнутые навсегда (401/403). Они исчезали молча, и правка терялась
+  // без следа: агент видел «очередь 0», а на сервере ничего не появлялось.
+  // Теперь удаляем ровно применённые и дубликаты.
+  const accepted = new Set(
+    result.dropped.filter((d) => d.reason === 'applied' || d.reason === 'duplicate').map((d) => d.opId)
+  )
+  const done = queue.filter((op) => accepted.has(op.opId)).map((op) => op.opId)
   if (done.length) await deps.dropOps(done)
+
+  // Отвергнутые навсегда — отдельный список для показа агенту.
+  const rejected = result.dropped.filter((d) => !accepted.has(d.opId))
 
   const bumped = result.queue.filter((op) => {
     const before = queue.find((q) => q.opId === op.opId)
@@ -242,6 +254,7 @@ export async function syncOnce(deps: SyncDeps): Promise<SyncOutcome> {
       lastError: e instanceof Error ? e.message : 'не удалось забрать изменения',
       pushed: done.length,
       pulled: 0,
+      rejected,
     }
   }
 
@@ -249,9 +262,14 @@ export async function syncOnce(deps: SyncDeps): Promise<SyncOutcome> {
     status: result.state.status,
     pending: result.queue.length,
     lastSyncAt: result.state.lastSyncAt,
-    lastError: result.state.lastError,
+    // Отвергнутая операция — важнее прочих ошибок: агент должен узнать,
+    // что его правка не дошла, а не гадать, почему на сервере пусто.
+    lastError: rejected.length
+      ? `сервер отклонил ${rejected.length}: ${rejected[0].reason}`
+      : result.state.lastError,
     pushed: done.length,
     pulled,
+    rejected,
   }
 }
 
@@ -289,6 +307,7 @@ export function startSync(
         lastError: e instanceof Error ? e.message : 'сбой синхронизации',
         pushed: 0,
         pulled: 0,
+        rejected: [],
       })
     }
     schedule()
