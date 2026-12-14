@@ -64,3 +64,6 @@ coverage/
 # --- РћРЎ ---
 .DS_Store
 Thumbs.db
+
+# Временная папка для импорта иконок
+/mobile/.tmp-icons/

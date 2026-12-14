@@ -159,6 +159,8 @@ export interface ArmorRecipe {
 export interface CraftRecipe {
   id: string
   name: string
+  /** id предмета-результата: `badcars:winch`, `ittems:...`. */
+  item: string
   output: number
   /** 3 строки по 3 ячейки: id предмета или null («Пусто»). */
   grid: (string | null)[][]

@@ -33,12 +33,25 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 
 ## 2. Создать схему
 
-Supabase → **SQL Editor** → **New query** → вставьте целиком содержимое файла
-[`mobile/src/services/schema.ts`](../src/services/schema.ts) — то, что внутри
-`SERVER_SCHEMA` (без обратных кавычек и слова `export`).
+### Способ А: из терминала (быстрее)
 
-Проще: откройте файл, скопируйте всё между `` ` `` после `export const
-SERVER_SCHEMA =` и нажмите **Run**.
+Нужен personal access token: Supabase → **Account → Access Tokens** → Generate
+new token (начинается на `sbp_`).
+
+```bash
+cd mobile
+$env:SUPABASE_ACCESS_TOKEN="sbp_..."
+node scripts/apply-schema.mjs
+node scripts/check-supabase.mjs   # проверка
+```
+
+### Способ Б: руками
+
+Supabase → **SQL Editor** → **New query** → вставьте целиком содержимое
+[`mobile/supabase/schema.sql`](../supabase/schema.sql) → **Run**.
+
+Схема идемпотентна (`if not exists`, `drop policy if exists`), повторный
+запуск безопасен.
 
 Что создастся:
 
@@ -142,6 +155,22 @@ update profiles set role = 'agent', agent_id = 'oscarbyosa' where id = (select i
 ## Как это устроено
 
 ### Запись только через `apply_op`
+
+Помимо RLS, таблицам нужны обычные `GRANT` для роли `authenticated`. Без них
+PostgREST отвечает `401 permission denied`, даже когда политики настроены
+верно: RLS фильтрует строки, а GRANT открывает доступ к таблице вообще.
+Схема выдаёт их сама:
+
+```sql
+grant usage on schema public to anon, authenticated;
+grant select on profiles, registry_ops, stock, prices to authenticated;
+grant execute on function apply_op to authenticated;
+```
+
+> **Анонимный запрос обязан получать 401 — это не поломка.**
+> Ключ `sb_publishable_...` не является JWT, поэтому PostgREST видит роль
+> `anon`. Прав у неё нет и быть не должно. Приложение всегда ходит с токеном
+> пользователя, и только тогда роль становится `authenticated`.
 
 Прямой `INSERT` в `registry_ops` запрещён политикой:
 

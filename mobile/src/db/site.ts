@@ -361,6 +361,8 @@ function craftRecipeFromSite(c: SiteCraft, index: Map<string, Resource>): CraftR
   return {
     id: c.id,
     name: craftItemName(c.item, index),
+    // id результата нужен интерфейсу: по нему выбирается иконка.
+    item: c.item,
     output: c.count,
     grid,
     need,

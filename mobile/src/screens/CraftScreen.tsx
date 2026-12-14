@@ -11,6 +11,7 @@ import { useStore } from '../store/useStore.ts'
 import { useTheme } from '../theme/ThemeProvider.tsx'
 import { Panel, ScreenHeader, Txt } from '../components/ui.tsx'
 import { ItemIcon } from '../components/ItemIcon.tsx'
+import { CraftGrid } from '../components/CraftGrid.tsx'
 import { craftsFor } from '../db/site.ts'
 import { recipeFeasible } from '../core/calc.ts'
 import type { CraftRecipe } from '../model.ts'
@@ -52,43 +53,17 @@ function CraftCard({ craft, faction }: { craft: CraftRecipe; faction: Record<str
         ) : null}
       </View>
 
-      {/* Сетка 3×3 */}
-      <View style={{ marginVertical: theme.spacing(3), gap: 4 }}>
-        {craft.grid.map((row, ri) => (
-          <View key={ri} style={{ flexDirection: 'row', gap: 4 }}>
-            {row.map((cell, ci) => (
-              <View
-                key={ci}
-                style={{
-                  flex: 1,
-                  aspectRatio: 1,
-                  maxWidth: 78,
-                  borderRadius: theme.radius.s,
-                  borderWidth: 1,
-                  borderColor: cell ? theme.colors.border : theme.colors.borderSoft,
-                  backgroundColor: cell ? theme.colors.panelAlt : 'transparent',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: 4,
-                  gap: 2,
-                }}
-              >
-                {cell ? (
-                  <ItemIcon id={resourceIdOf(cell)} name={nameFor(cell, craft)} size={36} radius={0.18} />
-                ) : null}
-                <Txt
-                  size="xs"
-                  mute={!cell}
-                  numberOfLines={1}
-                  style={{ textAlign: 'center', fontSize: 8.5, lineHeight: 10 }}
-                >
-                  {cell ? nameFor(cell, craft) : 'Пусто'}
-                </Txt>
-              </View>
-            ))}
-          </View>
-        ))}
-      </View>
+      {/* Верстак: сетка 3×3 → стрелка → результат */}
+      <CraftGrid
+        grid={craft.grid}
+        nameOf={(itemId) => nameFor(itemId, craft)}
+        iconIdOf={resourceIdOf}
+        result={{
+          name: craft.name,
+          iconId: craft.item.startsWith('ittems:') ? resourceIdOf(craft.item) : null,
+          count: craft.output,
+        }}
+      />
 
       {/* Легенда + потребность */}
       <View style={{ gap: 2 }}>
@@ -142,7 +117,11 @@ function CraftCard({ craft, faction }: { craft: CraftRecipe; faction: Record<str
  * Для внешних ItemIcon покажет заглушку с первой буквой.
  */
 function resourceIdOf(itemId: string): string {
-  return itemId.startsWith('ittems:') ? itemId.slice(7) : itemId
+  // Позиция прайса: `ittems:stvol_vintovka` -> `stvol_vintovka`.
+  if (itemId.startsWith('ittems:')) return itemId.slice(7)
+  // Внешний предмет: `minecraft:stick` -> `minecraft_stick`
+  // (файлы иконок лежат в assets/items под таким именем).
+  return itemId.replace(/:/g, '_')
 }
 
 /**
