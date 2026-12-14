@@ -11,6 +11,7 @@ import { useStore } from '../store/useStore.ts'
 import { useTheme } from '../theme/ThemeProvider.tsx'
 import { Panel, ScreenHeader, Txt } from '../components/ui.tsx'
 import { ItemIcon } from '../components/ItemIcon.tsx'
+import { Icon } from '../components/Icon.tsx'
 import { CraftGrid } from '../components/CraftGrid.tsx'
 import { craftsFor } from '../db/site.ts'
 import { recipeFeasible } from '../core/calc.ts'
@@ -96,9 +97,12 @@ function CraftCard({ craft, faction }: { craft: CraftRecipe; faction: Record<str
             Все компоненты вне прайса — склад их не учитывает
           </Txt>
         ) : feasible ? (
-          <Txt size="s" color={theme.colors.good} bold>
-            ✓ Можно собрать со склада фракции
-          </Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing(2) }}>
+            <Icon name="success" size={16} color={theme.colors.good} />
+            <Txt size="s" color={theme.colors.good} bold style={{ flex: 1 }}>
+              Можно собрать со склада фракции
+            </Txt>
+          </View>
         ) : (
           <Txt size="xs" color={theme.colors.warn}>
             Не хватает: {missing.map((m) => `${nameOf(craft, m.id)} ×${m.qty}`).join(', ')}

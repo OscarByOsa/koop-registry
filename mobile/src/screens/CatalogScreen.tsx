@@ -133,9 +133,10 @@ export function CatalogScreen() {
           <View style={{ flexDirection: 'row', gap: theme.spacing(2), alignItems: 'center' }}>
             <EditToggle />
             <Btn
-              title="⋯"
+              title=""
               size="s"
               tone="ghost"
+              iconName="settings"
               onPress={() => nav.navigate('Settings')}
               accessibilityHint="Настройки, аудит, реликвии"
             />

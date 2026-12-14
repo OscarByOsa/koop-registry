@@ -159,7 +159,7 @@ export function AgentsScreen() {
       ) : null}
 
       {agents.length === 0 ? (
-        <Empty text={query ? t('empty.search') : EMPTY.agents} icon="☗" />
+        <Empty text={query ? t('empty.search') : EMPTY.agents} icon="agents" />
       ) : (
         <FlatList
           data={agents}

@@ -16,6 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useStore, currentActor } from '../store/useStore.ts'
 import { useTheme } from '../theme/ThemeProvider.tsx'
 import { Banner, Btn, Chip, Panel, ScreenHeader, Txt } from '../components/ui.tsx'
+import { Icon } from '../components/Icon.tsx'
 import { ItemIcon } from '../components/ItemIcon.tsx'
 import { can } from '../core/permissions.ts'
 import { deleteResource, patchResource, setPrice as setPriceMutation } from '../core/registry.ts'
@@ -334,16 +335,17 @@ export function EditResourceButton({ id }: { id: string }) {
         minHeight: theme.touch.min,
         paddingHorizontal: theme.spacing(3),
         borderRadius: theme.radius.m,
-        borderWidth: 1,
-        borderColor: theme.colors.accent,
-        backgroundColor: `${theme.colors.accent}22`,
+        backgroundColor: theme.colors.accent,
         alignItems: 'center',
         justifyContent: 'center',
+        flexDirection: 'row',
+        gap: theme.spacing(2),
         opacity: pressed ? 0.7 : 1,
       })}
     >
-      <Txt size="s" bold color={theme.colors.accent}>
-        ✎ Править
+      <Icon name="edit" size={15} color={theme.colors.onAccent} />
+      <Txt size="s" bold color={theme.colors.onAccent}>
+        Править
       </Txt>
     </Pressable>
   )

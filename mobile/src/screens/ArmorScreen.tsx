@@ -10,6 +10,7 @@ import { ScrollView, View } from 'react-native'
 import { useStore } from '../store/useStore.ts'
 import { useTheme } from '../theme/ThemeProvider.tsx'
 import { Banner, Btn, Panel, ScreenHeader, Txt } from '../components/ui.tsx'
+import { Icon } from '../components/Icon.tsx'
 import { armorFor } from '../db/site.ts'
 import { gaykaText, fmt } from '../core/format.ts'
 import { armorDoc } from '../services/export.ts'
@@ -91,9 +92,16 @@ export function ArmorScreen() {
               })}
 
               <View style={{ marginTop: theme.spacing(2) }}>
-                <Txt size="s" bold color={ready ? theme.colors.good : theme.colors.textDim}>
-                  {ready ? '✓ Все ресурсы на складе фракции' : 'Не хватает ресурсов — см. список дефицита'}
-                </Txt>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing(2) }}>
+                  <Icon
+                    name={ready ? 'success' : 'warning'}
+                    size={16}
+                    color={ready ? theme.colors.good : theme.colors.warn}
+                  />
+                  <Txt size="s" bold color={ready ? theme.colors.good : theme.colors.textDim} style={{ flex: 1 }}>
+                    {ready ? 'Все ресурсы на складе фракции' : 'Не хватает ресурсов — см. список дефицита'}
+                  </Txt>
+                </View>
               </View>
             </Panel>
           )

@@ -25,6 +25,7 @@ import { Swipeable } from 'react-native-gesture-handler'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '../theme/ThemeProvider.tsx'
 import { useT } from '../i18n/I18nProvider.tsx'
+import { Icon, type IconName } from './Icon.tsx'
 import type { Theme } from '../theme/index.ts'
 import type { Risk } from '../model.ts'
 
@@ -80,6 +81,8 @@ export interface BtnProps {
   busy?: boolean
   size?: 's' | 'm' | 'l'
   icon?: string
+  /** Иконка из набора lucide. Предпочтительнее текстового `icon`. */
+  iconName?: IconName
   full?: boolean
   accessibilityHint?: string
   testID?: string
@@ -94,6 +97,7 @@ export function Btn({
   busy,
   size = 'm',
   icon,
+  iconName,
   full,
   accessibilityHint,
   testID,
@@ -141,7 +145,11 @@ export function Btn({
       ]}
     >
       {busy ? <ActivityIndicator color={fg} size="small" /> : null}
-      {icon && !busy ? <Text style={{ fontSize: theme.font.sizes.l, color: fg }}>{icon}</Text> : null}
+      {iconName && !busy ? (
+        <Icon name={iconName} size={size === 's' ? 16 : 18} color={fg} />
+      ) : icon && !busy ? (
+        <Text style={{ fontSize: theme.font.sizes.l, color: fg }}>{icon}</Text>
+      ) : null}
       <Text style={{ color: fg, fontSize: theme.font.sizes.m, fontWeight: '600' }}>{title}</Text>
     </Pressable>
   )
@@ -423,11 +431,24 @@ export function SwipeRow({ children, onDelete, onHide, deleteLabel, hideLabel }:
    ПУСТОЕ СОСТОЯНИЕ
    ========================================================================== */
 
-export function Empty({ text, icon = '∅' }: { text: string; icon?: string }) {
+export function Empty({ text, icon = 'package' }: { text: string; icon?: IconName }) {
   const theme = useTheme()
   return (
-    <View style={{ padding: theme.spacing(8), alignItems: 'center', gap: theme.spacing(2) }}>
-      <Text style={{ fontSize: 40, color: theme.colors.textMute }}>{icon}</Text>
+    <View style={{ padding: theme.spacing(8), alignItems: 'center', gap: theme.spacing(3) }}>
+      {/* Круглая подложка вместо эмодзи: символ «пусто» выглядит как часть
+          интерфейса, а не как случайный глиф из системного шрифта. */}
+      <View
+        style={{
+          width: 64,
+          height: 64,
+          borderRadius: 32,
+          backgroundColor: theme.colors.panel,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Icon name={icon} size={28} color={theme.colors.textMute} />
+      </View>
       <Txt dim style={{ textAlign: 'center' }}>
         {text}
       </Txt>
@@ -448,18 +469,18 @@ export function Stat({ label, value, hint, tone }: { label: string; value: strin
         // Фиксированный minWidth выталкивал третий блок за границу экрана.
         flex: 1,
         minWidth: 0,
-        padding: theme.spacing(3),
-        borderRadius: theme.radius.m,
+        paddingVertical: theme.spacing(3),
+        paddingHorizontal: theme.spacing(3),
+        borderRadius: theme.radius.l,
         backgroundColor: theme.colors.panel,
-        borderWidth: 1,
-        borderColor: theme.colors.borderSoft,
-        gap: 2,
+        gap: 4,
       }}
     >
-      <Txt size="xs" mute numberOfLines={2} style={{ textTransform: 'uppercase', letterSpacing: 0.4 }}>
+      <Txt size="xs" mute numberOfLines={2} style={{ textTransform: 'uppercase', letterSpacing: 0.6 }}>
         {label}
       </Txt>
-      <Txt size="l" bold color={tone} numberOfLines={1}>
+      {/* Крупное значение: главный носитель смысла на карточке. */}
+      <Txt size="xl" bold color={tone} numberOfLines={1}>
         {value}
       </Txt>
       {hint ? (
@@ -620,10 +641,10 @@ export function Panel({ children, style }: { children: React.ReactNode; style?: 
       style={[
         {
           backgroundColor: theme.colors.panel,
-          borderRadius: theme.radius.m,
-          borderWidth: 1,
-          borderColor: theme.colors.borderSoft,
-          padding: theme.spacing(3),
+          // Крупный радиус и отсутствие рамки: карточка читается как
+          // отдельная поверхность, а не как ячейка таблицы.
+          borderRadius: theme.radius.l,
+          padding: theme.spacing(4),
         },
         style,
       ]}

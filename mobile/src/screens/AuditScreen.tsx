@@ -69,7 +69,7 @@ export function AuditScreen() {
       </View>
 
       {entries.length === 0 ? (
-        <Empty text={EMPTY.audit} icon="✎" />
+        <Empty text={EMPTY.audit} icon="catalog" />
       ) : (
         <FlatList
           data={entries}

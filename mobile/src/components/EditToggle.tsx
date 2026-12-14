@@ -11,11 +11,12 @@
  *  - правки включены — акцентная кнопка «Правка вкл.» и подсказка в баннере.
  */
 
-import { Pressable, View } from 'react-native'
+import { Pressable } from 'react-native'
 import { useTheme } from '../theme/ThemeProvider.tsx'
 import { useStore } from '../store/useStore.ts'
 import { can } from '../core/permissions.ts'
 import { Txt } from './ui.tsx'
+import { Icon } from './Icon.tsx'
 import { haptic } from '../services/native.ts'
 
 /** Есть ли у текущей роли право вообще что-то менять. */
@@ -61,21 +62,21 @@ export function EditToggle() {
         minHeight: theme.touch.min,
         paddingHorizontal: theme.spacing(3),
         borderRadius: theme.radius.m,
-        borderWidth: 1,
-        borderColor: editMode ? theme.colors.accent : theme.colors.border,
-        backgroundColor: editMode ? `${theme.colors.accent}22` : 'transparent',
+        backgroundColor: editMode ? theme.colors.accent : theme.colors.panel,
         flexDirection: 'row',
         alignItems: 'center',
         gap: theme.spacing(2),
         opacity: pressed ? 0.7 : 1,
       })}
     >
-      <Txt size="s">{editMode ? '🔓' : '🔒'}</Txt>
-      <View>
-        <Txt size="xs" bold color={editMode ? theme.colors.accent : theme.colors.textDim}>
-          {editMode ? 'Правка вкл.' : 'Правка'}
-        </Txt>
-      </View>
+      <Icon
+        name={editMode ? 'unlock' : 'lock'}
+        size={16}
+        color={editMode ? theme.colors.onAccent : theme.colors.textDim}
+      />
+      <Txt size="s" bold color={editMode ? theme.colors.onAccent : theme.colors.textDim}>
+        {editMode ? 'Правка вкл.' : 'Правка'}
+      </Txt>
     </Pressable>
   )
 }

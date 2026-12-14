@@ -43,7 +43,7 @@ export interface Theme {
     paper: string
     ink: string
   }
-  radius: { s: number; m: number; l: number }
+  radius: { s: number; m: number; l: number; xl: number }
   /** Тач-таргеты под перчатки. */
   touch: { min: number; comfy: number }
   spacing: (n: number) => number
@@ -80,13 +80,16 @@ export const darkTheme: Theme = {
     paper: '#f3f6f5',
     ink: '#10171b',
   },
-  radius: { s: 6, m: 10, l: 16 },
+  // Крупные скругления: карточки читаются как отдельные поверхности, а не
+  // как строки таблицы. Соответствует современным мобильным макетам.
+  radius: { s: 10, m: 16, l: 22, xl: 28 },
   touch: { min: 48, comfy: 56 },
   spacing: (n: number) => n * 4,
   font: {
     body: 'System',
     mono: 'monospace',
-    sizes: { xs: 11, s: 13, m: 15, l: 18, xl: 22, xxl: 28 },
+    // Крупнее базовая шкала: числа на карточках должны читаться издалека.
+    sizes: { xs: 11, s: 13, m: 15, l: 19, xl: 24, xxl: 34 },
   },
 }
 
@@ -114,13 +117,13 @@ export const lightTheme: Theme = {
     paper: '#ffffff',
     ink: '#10171b',
   },
-  radius: { s: 6, m: 10, l: 16 },
+  radius: { s: 10, m: 16, l: 22, xl: 28 },
   touch: { min: 48, comfy: 56 },
   spacing: (n: number) => n * 4,
   font: {
     body: 'System',
     mono: 'monospace',
-    sizes: { xs: 11, s: 13, m: 15, l: 18, xl: 22, xxl: 28 },
+    sizes: { xs: 11, s: 13, m: 15, l: 19, xl: 24, xxl: 34 },
   },
 }
 

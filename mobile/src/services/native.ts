@@ -53,6 +53,32 @@ export async function authenticate(reason = 'Вход в реестр Коопе
 
 const TOKEN_KEY = 'koop.access_token'
 const DEVICE_KEY = 'koop.device_id'
+const LOCAL_MODE_KEY = 'koop.local_mode'
+
+/**
+ * Режим «работаю без аккаунта».
+ *
+ * Нужен, чтобы экран входа не показывался при каждом запуске тому, кто
+ * сознательно выбрал локальную работу. Хранится в SecureStore рядом с
+ * токеном: это не секрет, но и в обычном хранилище ему не место —
+ * сбрасывать вместе с очисткой настроек его нельзя.
+ */
+export async function setLocalMode(enabled: boolean): Promise<void> {
+  try {
+    if (enabled) await SecureStore.setItemAsync(LOCAL_MODE_KEY, '1')
+    else await SecureStore.deleteItemAsync(LOCAL_MODE_KEY)
+  } catch {
+    /* SecureStore может отказать на старых прошивках — не критично */
+  }
+}
+
+export async function isLocalMode(): Promise<boolean> {
+  try {
+    return (await SecureStore.getItemAsync(LOCAL_MODE_KEY)) === '1'
+  } catch {
+    return false
+  }
+}
 
 /** Токен доступа — только в SecureStore, никогда в AsyncStorage. */
 export async function saveToken(token: string): Promise<void> {

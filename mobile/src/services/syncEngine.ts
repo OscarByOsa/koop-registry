@@ -15,6 +15,7 @@
 
 import { AppState, type AppStateStatus } from 'react-native'
 import { flush, backoffMs, nextBatch, describeStatus } from './sync.ts'
+import { createSyncLoop } from './syncLoop.ts'
 import {
   createSupabaseTransport,
   projectConfig,
@@ -71,6 +72,32 @@ export async function saveSession(session: StoredSession): Promise<void> {
 /** Удаляет сессию (выход). */
 export async function dropSession(): Promise<void> {
   await clearToken()
+}
+
+/* ==========================================================================
+   СОБЫТИЕ ВЫХОДА
+   ========================================================================== */
+
+type SignOutListener = () => void
+const signOutListeners = new Set<SignOutListener>()
+
+/**
+ * Подписка на выход из аккаунта.
+ *
+ * Экран синхронизации живёт внутри навигатора и не может напрямую сказать
+ * корню «покажи вход». Через это событие корень узнаёт о выходе и
+ * возвращает экран входа — иначе агент остался бы в реестре без сессии
+ * и не понимал, почему правки больше не уезжают.
+ */
+export function onSignOut(listener: SignOutListener): () => void {
+  signOutListeners.add(listener)
+  return () => signOutListeners.delete(listener)
+}
+
+/** Выход: удаляет сессию и сообщает корню приложения. */
+export async function signOut(): Promise<void> {
+  await dropSession()
+  for (const listener of signOutListeners) listener()
 }
 
 /**
@@ -281,55 +308,55 @@ export async function syncOnce(deps: SyncDeps): Promise<SyncOutcome> {
  *  - при возврате приложения на передний план;
  *  - по таймеру с экспоненциальной паузой при ошибках.
  *
- * Возвращает функцию остановки.
+ * Возвращает ручку управления: `syncNow` — отправить прямо сейчас (её зовут
+ * после правки), `stop` — выключить движок при выходе из аккаунта.
  */
+export interface SyncHandle {
+  /** Внеочередная синхронизация: после правки или по кнопке. */
+  syncNow: () => Promise<void>
+  /** Остановить движок и снять подписку на AppState. */
+  stop: () => void
+}
+
 export function startSync(
   deps: SyncDeps,
   onOutcome: (outcome: SyncOutcome) => void,
   intervalMs = 60_000
-): () => void {
-  let stopped = false
-  let timer: ReturnType<typeof setTimeout> | null = null
-  let failures = 0
+): SyncHandle {
+  // Сам цикл — в syncLoop.ts (без React Native, поэтому проверяется тестами).
+  const loop = createSyncLoop(
+    async () => {
+      try {
+        const outcome = await syncOnce(deps)
+        onOutcome(outcome)
+        return { ok: outcome.status !== 'error' && outcome.status !== 'offline' }
+      } catch (e) {
+        onOutcome({
+          status: 'error',
+          pending: 0,
+          lastSyncAt: null,
+          lastError: e instanceof Error ? e.message : 'сбой синхронизации',
+          pushed: 0,
+          pulled: 0,
+          rejected: [],
+        })
+        return { ok: false }
+      }
+    },
+    { intervalMs, backoff: backoffMs }
+  )
 
-  const run = async () => {
-    if (stopped) return
-    try {
-      const outcome = await syncOnce(deps)
-      onOutcome(outcome)
-      failures = outcome.status === 'error' || outcome.status === 'offline' ? failures + 1 : 0
-    } catch (e) {
-      failures++
-      onOutcome({
-        status: 'error',
-        pending: 0,
-        lastSyncAt: null,
-        lastError: e instanceof Error ? e.message : 'сбой синхронизации',
-        pushed: 0,
-        pulled: 0,
-        rejected: [],
-      })
-    }
-    schedule()
-  }
-
-  const schedule = () => {
-    if (stopped) return
-    // При ошибках отступаем по экспоненте, чтобы не долбить сервер в поле.
-    const delay = failures > 0 ? backoffMs(failures) : intervalMs
-    timer = setTimeout(() => void run(), delay)
-  }
-
+  // Возврат приложения на передний план — повод отправить очередь сразу.
   const sub = AppState.addEventListener('change', (state: AppStateStatus) => {
-    if (state === 'active' && !stopped) void run()
+    if (state === 'active') void loop.runNow()
   })
 
-  void run()
-
-  return () => {
-    stopped = true
-    if (timer) clearTimeout(timer)
-    sub.remove()
+  return {
+    syncNow: loop.runNow,
+    stop: () => {
+      loop.stop()
+      sub.remove()
+    },
   }
 }
 

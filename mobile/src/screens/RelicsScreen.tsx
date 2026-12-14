@@ -69,7 +69,7 @@ export function RelicsScreen() {
       </View>
 
       {relics.length === 0 ? (
-        <Empty text={EMPTY.relics} icon="✦" />
+        <Empty text={EMPTY.relics} icon="sparkles" />
       ) : (
         <FlatList
           data={relics}

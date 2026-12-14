@@ -45,7 +45,9 @@ function exportsOf(file) {
   )) {
     names.add(m[1])
   }
-  for (const m of text.matchAll(/^\s*export\s*\{([^}]*)\}/gm)) {
+  // `export { A }` и `export type { A }` — обе формы реэкспорта. Вторая
+  // раньше не распознавалась, и проверка ругалась на живой тип.
+  for (const m of text.matchAll(/^\s*export\s+(?:type\s+)?\{([^}]*)\}/gm)) {
     for (const part of m[1].split(',')) {
       const seg = part.trim()
       if (!seg) continue

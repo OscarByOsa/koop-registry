@@ -128,7 +128,7 @@ export function FactionScreen() {
       </View>
 
       {rows.length === 0 ? (
-        <Empty text={query ? t('empty.search') : EMPTY.stock} icon="⌂" />
+        <Empty text={query ? t('empty.search') : EMPTY.stock} icon="faction" />
       ) : (
         <FlatList
           data={rows}

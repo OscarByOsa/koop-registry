@@ -50,7 +50,7 @@ export function ShadowScreen() {
       </View>
 
       {entries.length === 0 ? (
-        <Empty text="Теневой журнал пуст" icon="◐" />
+        <Empty text="Теневой журнал пуст" icon="lock" />
       ) : (
         <FlatList
           data={entries}

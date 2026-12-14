@@ -11,6 +11,7 @@ import { ScrollView, View } from 'react-native'
 import { useStore, currentActor } from '../store/useStore.ts'
 import { useTheme } from '../theme/ThemeProvider.tsx'
 import { Banner, Btn, Panel, ScreenHeader, Stat, Stepper, Txt } from '../components/ui.tsx'
+import { Icon } from '../components/Icon.tsx'
 import { autoFor } from '../db/site.ts'
 import { autoTotals } from '../core/calc.ts'
 import { gaykaText, fmt } from '../core/format.ts'
@@ -112,9 +113,12 @@ export function AutoScreen() {
                     />
                     <View style={{ alignItems: 'flex-end' }}>
                       {covered ? (
-                        <Txt size="s" color={theme.colors.good} bold>
-                          ✓ на складе
-                        </Txt>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing(1) }}>
+                          <Icon name="check" size={15} color={theme.colors.good} />
+                          <Txt size="s" color={theme.colors.good} bold>
+                            на складе
+                          </Txt>
+                        </View>
                       ) : deficit > 0 && line.have > 0 ? (
                         <Txt size="s" color={theme.colors.warn}>
                           не хватает {deficit}

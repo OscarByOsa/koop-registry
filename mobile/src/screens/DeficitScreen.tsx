@@ -52,7 +52,7 @@ export function DeficitScreen() {
       </View>
 
       {rows.length === 0 ? (
-        <Empty text={EMPTY.deficit} icon="✓" />
+        <Empty text={EMPTY.deficit} icon="success" />
       ) : (
         <FlatList
           data={rows}

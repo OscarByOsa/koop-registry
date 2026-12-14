@@ -17,7 +17,7 @@ import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react
 import { useStore } from '../store/useStore.ts'
 import { useTheme } from '../theme/ThemeProvider.tsx'
 import { Banner, Btn, Panel, ScreenHeader, Txt } from '../components/ui.tsx'
-import { login, register, loadSession, dropSession, syncOnce, type StoredSession } from '../services/syncEngine.ts'
+import { login, register, loadSession, signOut, syncOnce, type StoredSession } from '../services/syncEngine.ts'
 import { projectConfig, fetchProfile } from '../services/supabase.ts'
 import { humanDateTime } from '../core/format.ts'
 import { ROLE_LABEL } from '../core/permissions.ts'
@@ -184,7 +184,8 @@ export function SyncScreen() {
   }
 
   const doLogout = async () => {
-    await dropSession()
+    // signOut сообщает корню приложения — он вернёт экран входа.
+    await signOut()
     setSession(null)
     setRemoteRole(null)
     haptic.tap()

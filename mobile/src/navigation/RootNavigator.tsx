@@ -10,9 +10,10 @@
  * Вкладки, недоступные роли, скрываются, а не блокируются: меньше шума.
  */
 
-import { Platform, Text, View } from 'react-native'
+import { Platform, View } from 'react-native'
 import { NavigationContainer, type LinkingOptions } from '@react-navigation/native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
+import { Icon, type IconName } from '../components/Icon.tsx'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -69,14 +70,14 @@ export type TabParamList = {
 const Tab = createBottomTabNavigator<TabParamList>()
 const Stack = createNativeStackNavigator<RootStackParamList>()
 
-/** Иконки вкладок. Текстовые: не тянут ассетов и читаются на солнце. */
-const ICONS: Record<string, string> = {
-  Catalog: '▤',
-  Auto: '⚙',
-  Craft: '▦',
-  Armor: '⛊',
-  Faction: '⌂',
-  Agents: '☗',
+/** Иконки вкладок из lucide — единый вес линии, а не текстовые глифы. */
+const ICONS: Record<keyof TabParamList, IconName> = {
+  Catalog: 'catalog',
+  Auto: 'auto',
+  Craft: 'craft',
+  Armor: 'armor',
+  Faction: 'faction',
+  Agents: 'agents',
 }
 
 function Tabs() {
@@ -116,10 +117,14 @@ function Tabs() {
         // Подпись не переносится: одна строка, при нехватке — многоточие.
         tabBarLabelPosition: 'below-icon',
         tabBarAllowFontScaling: false,
-        tabBarIcon: ({ color }) => (
-          <Text style={{ fontSize: isTablet ? 22 : 18, color, lineHeight: isTablet ? 26 : 22 }}>
-            {ICONS[route.name] ?? '•'}
-          </Text>
+        tabBarIcon: ({ color, focused }) => (
+          <Icon
+            name={ICONS[route.name as keyof TabParamList] ?? 'catalog'}
+            size={isTablet ? 24 : 21}
+            color={color}
+            // Активная вкладка чуть плотнее — так видно выбор без подписи.
+            strokeWidth={focused ? 2.4 : 2}
+          />
         ),
         tabBarItemStyle: { minHeight: theme.touch.min },
       })}
