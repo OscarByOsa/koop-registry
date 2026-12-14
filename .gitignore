@@ -47,16 +47,19 @@ credentials.json
 .externalNativeBuild
 .cxx
 
-# --- Тестовые артефакты и скриншоты ---
+# --- Тестовые артефакты ---
+# Скриншоты для README лежат в docs/screenshots и не игнорируются:
+# шаблоны ниже действуют только в корне и в dist/.
 coverage/
 *.log
-screen-*.png
-tab-*.png
-final*.png
-new-catalog.png
-settings.png
-edit-mode.png
-install-qr.png
+/screen-*.png
+/tab-*.png
+/final*.png
+/new-catalog.png
+/settings.png
+/edit-mode.png
+/install-qr.png
+/dist/
 
 # --- ОС ---
 .DS_Store
